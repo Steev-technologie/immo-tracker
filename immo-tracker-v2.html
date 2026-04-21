@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ImmoTrack Pro">
+<title>ImmoTrack Pro v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,wght@0,300;0,600;0,800;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #080a0f;
+  --s1: #0f1219;
+  --s2: #161b26;
+  --s3: #1e2535;
+  --border: #252d3d;
+  --border2: #2e3a50;
+  --a1: #e8ff47;
+  --a2: #47ffe8;
+  --a3: #ff8c47;
+  --a4: #c847ff;
+  --text: #dce4f0;
+  --muted: #5a6880;
+  --muted2: #8896a8;
+  --good: #47e87a;
+  --warn: #ffc147;
+  --bad: #ff4767;
+  --r: 14px;
+  --fd: 'Fraunces', serif;
+  --fm: 'DM Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--fm);min-height:100vh;overflow-x:hidden;overscroll-behavior:none}
+
+/* GRID BACKGROUND */
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(37,45,61,0.3) 1px,transparent 1px),linear-gradient(90deg,rgba(37,45,61,0.3) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+/* HEADER */
+.hdr{position:sticky;top:0;z-index:100;background:rgba(8,10,15,0.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--fd);font-size:1.15rem;font-weight:800;letter-spacing:-0.04em;color:var(--text)}
+.logo em{color:var(--a1);font-style:italic}
+.hdr-right{display:flex;gap:6px;align-items:center}
+.version-tag{font-size:0.6rem;background:var(--s3);border:1px solid var(--border2);color:var(--muted2);padding:2px 7px;border-radius:20px;letter-spacing:0.08em}
+
+/* NAV */
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:100;background:rgba(15,18,25,0.97);backdrop-filter:blur(16px);border-top:1px solid var(--border);display:flex;padding:6px 0 env(safe-area-inset-bottom,8px)}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--muted);font-size:0.58rem;font-family:var(--fm);letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;padding:6px 0;transition:color 0.2s;position:relative}
+.nb svg{width:19px;height:19px;transition:transform 0.2s}
+.nb.active{color:var(--a1)}
+.nb.active svg{transform:scale(1.1)}
+.nb-dot{position:absolute;top:4px;right:calc(50% - 14px);width:5px;height:5px;background:var(--bad);border-radius:50%;display:none}
+.nb-dot.show{display:block}
+
+/* VIEWS */
+.view{display:none;padding:14px 14px 100px;position:relative;z-index:1}
+.view.active{display:block}
+
+/* SECTION TITLE */
+.stitle{font-family:var(--fd);font-size:1.5rem;font-weight:800;letter-spacing:-0.03em;margin-bottom:16px;line-height:1.1}
+.stitle em{color:var(--a1);font-style:italic}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:15px;margin-bottom:10px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(232,255,71,0.2),transparent)}
+.card-title{font-size:0.68rem;color:var(--muted2);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:12px;font-weight:500}
+
+/* FORM */
+.fg{margin-bottom:10px}
+label{display:block;font-size:0.68rem;color:var(--muted2);margin-bottom:4px;letter-spacing:0.06em;text-transform:uppercase}
+input,select,textarea{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--fm);font-size:0.88rem;padding:9px 11px;outline:none;transition:border-color 0.2s,-webkit-appearance:none;-webkit-appearance:none;appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--a1);background:var(--s3)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a6880' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+select option{background:var(--s2)}
+textarea{min-height:70px;resize:vertical;font-size:0.82rem}
+
+/* TABS */
+.tabs{display:flex;gap:3px;margin-bottom:14px;background:var(--s2);padding:3px;border-radius:10px}
+.tbtn{flex:1;padding:8px 4px;background:none;border:none;color:var(--muted);font-family:var(--fm);font-size:0.72rem;border-radius:8px;cursor:pointer;transition:all 0.2s;font-weight:500;letter-spacing:0.03em}
+.tbtn.active{background:var(--a1);color:#080a0f;font-weight:600}
+
+/* RESULTS */
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ri{background:var(--s2);border-radius:9px;padding:11px;border:1px solid var(--border)}
+.ri.full{grid-column:1/-1}
+.ri.highlight{border-color:var(--a1);background:rgba(232,255,71,0.05)}
+.rl{font-size:0.63rem;color:var(--muted2);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px}
+.rv{font-family:var(--fd);font-size:1.25rem;font-weight:700;line-height:1}
+.rv.good{color:var(--good)}
+.rv.warn{color:var(--warn)}
+.rv.bad{color:var(--bad)}
+.rv.accent{color:var(--a1)}
+.rv.sm{font-size:1rem}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;border-radius:9px;border:none;font-family:var(--fm);font-size:0.82rem;font-weight:500;cursor:pointer;transition:all 0.15s;width:100%;margin-top:7px}
+.btn:active{transform:scale(0.97)}
+.btn-p{background:var(--a1);color:#080a0f;font-weight:600}
+.btn-s{background:var(--s2);color:var(--text);border:1px solid var(--border)}
+.btn-d{background:rgba(255,71,103,0.12);color:var(--bad);border:1px solid rgba(255,71,103,0.25)}
+.btn-t{background:rgba(71,255,232,0.1);color:var(--a2);border:1px solid rgba(71,255,232,0.2)}
+.btn-sm{padding:6px 11px;font-size:0.72rem;width:auto;margin-top:0}
+.btn-xs{padding:4px 9px;font-size:0.68rem;width:auto;margin-top:0}
+.btn-row{display:flex;gap:6px;margin-top:6px}
+.btn-row .btn{margin-top:0}
+
+/* ALERTS */
+.alert{padding:9px 12px;border-radius:8px;font-size:0.78rem;margin-bottom:10px;border-left:2px solid;display:flex;align-items:flex-start;gap:7px}
+.alert-good{background:rgba(71,232,122,0.07);border-color:var(--good);color:var(--good)}
+.alert-warn{background:rgba(255,193,71,0.07);border-color:var(--warn);color:var(--warn)}
+.alert-bad{background:rgba(255,71,103,0.07);border-color:var(--bad);color:var(--bad)}
+.alert-info{background:rgba(71,255,232,0.07);border-color:var(--a2);color:var(--a2)}
+
+/* PROP CARD */
+.pc{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:9px;cursor:pointer;transition:border-color 0.2s,background 0.2s;position:relative;overflow:hidden}
+.pc:active{border-color:var(--a1);background:var(--s2)}
+.pc-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px}
+.pc-name{font-family:var(--fd);font-size:0.95rem;font-weight:700;flex:1;margin-right:8px;line-height:1.2}
+.badge{font-size:0.6rem;padding:3px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:0.06em;white-space:nowrap}
+.badge-r{background:rgba(71,255,232,0.12);color:var(--a2)}
+.badge-p{background:rgba(255,140,71,0.12);color:var(--a3)}
+.pc-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pc-m .rl{font-size:0.6rem}
+.pc-m .rv{font-size:0.9rem}
+.pc-meta{font-size:0.68rem;color:var(--muted);margin-top:7px;display:flex;align-items:center;gap:8px}
+.pc-actions{display:flex;gap:5px;margin-top:8px}
+
+/* SORT/FILTER BAR */
+.sfbar{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+.sfbar::-webkit-scrollbar{display:none}
+.filter-chip{padding:5px 11px;border-radius:20px;font-size:0.7rem;background:var(--s2);border:1px solid var(--border);cursor:pointer;transition:all 0.2s;white-space:nowrap;color:var(--muted2)}
+.filter-chip.active{background:rgba(232,255,71,0.12);border-color:var(--a1);color:var(--a1)}
+
+/* COMPARE */
+.cmp-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cmp-tbl table{width:100%;border-collapse:collapse;font-size:0.76rem;min-width:300px}
+.cmp-tbl th{background:var(--s2);padding:8px 10px;text-align:left;font-family:var(--fd);font-size:0.72rem;font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap}
+.cmp-tbl td{padding:7px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+.cmp-tbl tr:last-child td{border-bottom:none}
+.cmp-tbl .best{color:var(--a1);font-weight:700}
+.cmp-tbl .worst{color:var(--bad)}
+.cmp-sel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.cmp-chip{padding:5px 10px;border-radius:20px;font-size:0.7rem;background:var(--s2);border:1px solid var(--border);cursor:pointer;transition:all 0.2s}
+.cmp-chip.sel{background:rgba(232,255,71,0.12);border-color:var(--a1);color:var(--a1)}
+
+/* DASHBOARD */
+.ds-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.stat{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:13px;position:relative;overflow:hidden}
+.stat::after{content:'';position:absolute;bottom:-10px;right:-10px;width:50px;height:50px;border-radius:50%;opacity:0.05}
+.stat.s-green::after{background:var(--good)}
+.stat.s-yellow::after{background:var(--a1)}
+.stat.s-blue::after{background:var(--a2)}
+.stat.s-orange::after{background:var(--a3)}
+.stat-l{font-size:0.63rem;color:var(--muted2);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px}
+.stat-v{font-family:var(--fd);font-size:1.5rem;font-weight:800;line-height:1}
+
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity 0.25s}
+.mo.open{opacity:1;pointer-events:all}
+.mo-box{background:var(--s1);border-radius:20px 20px 0 0;width:100%;max-height:92vh;overflow-y:auto;padding:18px 15px env(safe-area-inset-bottom,18px);transform:translateY(24px);transition:transform 0.3s;border-top:1px solid var(--border2)}
+.mo.open .mo-box{transform:translateY(0)}
+.mo-handle{width:32px;height:3px;background:var(--border2);border-radius:2px;margin:0 auto 15px}
+.mo-title{font-family:var(--fd);font-size:1.15rem;font-weight:700;margin-bottom:14px;letter-spacing:-0.02em}
+
+/* SETTINGS */
+.settings-section{margin-bottom:20px}
+.settings-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.settings-row:last-child{border-bottom:none}
+.settings-label{font-size:0.82rem}
+.settings-sub{font-size:0.7rem;color:var(--muted);margin-top:2px}
+.settings-row input{width:90px;text-align:right;padding:6px 9px;font-size:0.82rem}
+
+/* TRI CHART */
+.tri-bars{display:flex;align-items:flex-end;gap:3px;height:60px;margin-top:8px}
+.tri-bar{flex:1;border-radius:3px 3px 0 0;transition:height 0.5s;min-width:8px;position:relative}
+.tri-bar-label{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);font-size:0.55rem;color:var(--muted);white-space:nowrap}
+
+/* REVENTE */
+.revente-slider{display:flex;align-items:center;gap:10px;margin:8px 0}
+.revente-slider input[type=range]{flex:1;-webkit-appearance:none;height:4px;background:var(--s3);border-radius:2px;outline:none;border:none;padding:0}
+.revente-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--a1);cursor:pointer}
+.revente-val{font-family:var(--fd);font-weight:700;color:var(--a1);min-width:40px;text-align:right;font-size:0.9rem}
+
+/* TOAST */
+.toast{position:fixed;top:68px;left:50%;transform:translateX(-50%) translateY(-8px);background:var(--a1);color:#080a0f;padding:9px 18px;border-radius:20px;font-size:0.78rem;font-weight:600;z-index:300;opacity:0;transition:all 0.25s;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* MISC */
+.row{display:flex;gap:8px}
+.row .fg{flex:1}
+.divider{height:1px;background:var(--border);margin:14px 0}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty-icon{font-size:2.8rem;margin-bottom:10px;opacity:0.5}
+a{color:var(--a2);text-decoration:none}
+.tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:0.65rem;background:var(--s3);color:var(--muted2);margin-right:4px}
+.score-bar{height:6px;background:var(--s3);border-radius:3px;overflow:hidden;margin-top:4px}
+.score-fill{height:100%;border-radius:3px;transition:width 0.6s}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="logo">Immo<em>Track</em> Pro</div>
+  <div class="hdr-right">
+    <span class="version-tag">v2.0</span>
+    <button class="btn btn-s btn-sm" onclick="openSettings()">⚙</button>
+    <button class="btn btn-s btn-sm" onclick="exportAllExcel()">XLS</button>
+    <button class="btn btn-s btn-sm" onclick="exportAllPDF()">PDF</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════ DASHBOARD ═══════════════════════ -->
+<div id="view-dashboard" class="view active">
+  <div class="stitle">Tableau de <em>bord</em></div>
+  <div class="ds-grid" id="dash-stats"></div>
+  <div class="card" id="dash-cashflow-card">
+    <div class="card-title">Cash-flow net mensuel — par bien</div>
+    <div id="dash-cashflow"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Rendement brut — distribution</div>
+    <div id="dash-chart"></div>
+  </div>
+  <div class="card-title" style="margin-top:14px;padding-left:2px">Derniers biens ajoutés</div>
+  <div id="dash-recent"></div>
+</div>
+
+<!-- ═══════════════════════ NOUVEAU ═══════════════════════ -->
+<div id="view-new" class="view">
+  <div class="stitle" id="form-title">Nouveau <em>projet</em></div>
+  <input type="hidden" id="f-editid" value="">
+
+  <div class="tabs">
+    <button class="tbtn active" onclick="setType('residentiel',this)">🏠 Résidentiel</button>
+    <button class="tbtn" onclick="setType('professionnel',this)">🏢 Professionnel</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Identification</div>
+    <div class="fg"><label>Nom / Référence *</label><input type="text" id="f-nom" placeholder="Ex: T3 Toulouse Capitole"></div>
+    <div class="fg"><label>Lien annonce</label><input type="url" id="f-url" placeholder="https://..."></div>
+    <div class="row">
+      <div class="fg"><label>Localisation</label><input type="text" id="f-loc" placeholder="Ville / Dept"></div>
+      <div class="fg"><label>Surface (m²)</label><input type="number" id="f-surface" placeholder="65"></div>
+    </div>
+    <div class="fg"><label>Notes / Commentaires</label><textarea id="f-notes" placeholder="Points forts, risques, observations terrain..."></textarea></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Acquisition</div>
+    <div class="row">
+      <div class="fg"><label>Prix FAI (€) *</label><input type="number" id="f-prix" placeholder="180000" oninput="autoCalc()"></div>
+      <div class="fg"><label>Travaux (€)</label><input type="number" id="f-travaux" placeholder="0" oninput="autoCalc()"></div>
+    </div>
+    <div class="row">
+      <div class="fg"><label>Frais notaire (%)</label><input type="number" id="f-notaire" placeholder="8" value="8" oninput="autoCalc()"></div>
+      <div class="fg"><label>Apport (€)</label><input type="number" id="f-apport" placeholder="18000" oninput="autoCalc()"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Financement</div>
+    <div class="row">
+      <div class="fg"><label>Taux crédit (%)</label><input type="number" id="f-taux" placeholder="3.8" value="3.8" step="0.1" oninput="autoCalc()"></div>
+      <div class="fg"><label>Durée (ans)</label>
+        <select id="f-duree" onchange="autoCalc()">
+          <option value="10">10 ans</option>
+          <option value="15">15 ans</option>
+          <option value="20" selected>20 ans</option>
+          <option value="25">25 ans</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg"><label>Assurance emprunteur (€/mois)</label><input type="number" id="f-assurance" placeholder="25" value="0" oninput="autoCalc()"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Revenus locatifs</div>
+    <div class="row">
+      <div class="fg"><label>Loyer mensuel HC (€) *</label><input type="number" id="f-loyer" placeholder="750" oninput="autoCalc()"></div>
+      <div class="fg"><label>Vacance locative (%)</label><input type="number" id="f-vacance" placeholder="8.3" value="8.3" step="0.1" oninput="autoCalc()"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Charges annuelles</div>
+    <div class="row">
+      <div class="fg"><label>Taxe foncière (€)</label><input type="number" id="f-taxe" placeholder="800" oninput="autoCalc()"></div>
+      <div class="fg"><label>Charges copro (€)</label><input type="number" id="f-copro" placeholder="600" oninput="autoCalc()"></div>
+    </div>
+    <div class="row">
+      <div class="fg"><label>Assurance PNO (€/an)</label><input type="number" id="f-pno" placeholder="150" oninput="autoCalc()"></div>
+      <div class="fg"><label>Gestion agence (%)</label><input type="number" id="f-gestion" placeholder="0" value="0" oninput="autoCalc()"></div>
+    </div>
+    <div class="fg"><label>Autres charges annuelles (€)</label><input type="number" id="f-autres" placeholder="0" value="0" oninput="autoCalc()"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Fiscalité</div>
+    <div class="row">
+      <div class="fg"><label>Régime fiscal</label>
+        <select id="f-regime" onchange="autoCalc()">
+          <option value="nu">Location nue</option>
+          <option value="lmnp_micro">LMNP Micro-BIC</option>
+          <option value="lmnp_reel">LMNP Réel</option>
+          <option value="pro_tva">Local pro — TVA</option>
+          <option value="pro_notva">Local pro — Sans TVA</option>
+        </select>
+      </div>
+      <div class="fg"><label>TMI (%)</label>
+        <select id="f-tmi">
+          <option value="0">0%</option>
+          <option value="11">11%</option>
+          <option value="30" selected>30%</option>
+          <option value="41">41%</option>
+          <option value="45">45%</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIMULATION REVENTE -->
+  <div class="card">
+    <div class="card-title">Simulation revente & TRI</div>
+    <div class="fg">
+      <label>Revalorisation annuelle du bien (%)</label>
+      <div class="revente-slider">
+        <input type="range" id="f-revalorisation" min="-2" max="8" step="0.5" value="2" oninput="updateRevSlider();autoCalc()">
+        <span class="revente-val" id="rev-val">+2%</span>
+      </div>
+    </div>
+    <div class="fg">
+      <label>Horizon de revente</label>
+      <div class="tabs" style="margin-bottom:0">
+        <button class="tbtn active" id="h10" onclick="setHorizon(10,this)">10 ans</button>
+        <button class="tbtn" id="h15" onclick="setHorizon(15,this)">15 ans</button>
+        <button class="tbtn" id="h20" onclick="setHorizon(20,this)">20 ans</button>
+        <button class="tbtn" id="h25" onclick="setHorizon(25,this)">25 ans</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RÉSULTATS TEMPS RÉEL -->
+  <div class="card" id="results-card" style="border-color:var(--a1);display:none">
+    <div class="card-title">Résultats <span style="color:var(--a1)">●</span> temps réel</div>
+    <div id="results-content"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-p" onclick="saveBien()" style="flex:2">💾 Enregistrer</button>
+    <button class="btn btn-s" onclick="resetForm()" style="flex:1">↺ Reset</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════ HISTORIQUE ═══════════════════════ -->
+<div id="view-biens" class="view">
+  <div class="stitle">His<em>torique</em></div>
+  <div class="sfbar" id="filter-bar">
+    <div class="filter-chip active" onclick="setFilter('all',this)">Tous</div>
+    <div class="filter-chip" onclick="setFilter('residentiel',this)">Résidentiel</div>
+    <div class="filter-chip" onclick="setFilter('professionnel',this)">Professionnel</div>
+    <div class="filter-chip" onclick="setSort('rendBrut',this)">↓ Rendement</div>
+    <div class="filter-chip" onclick="setSort('cashflowNetMensuel',this)">↓ Cash-flow</div>
+    <div class="filter-chip" onclick="setSort('prixRevient',this)">↓ Prix</div>
+    <div class="filter-chip" onclick="setSort('date',this)">↓ Date</div>
+  </div>
+  <div id="biens-list"></div>
+</div>
+
+<!-- ═══════════════════════ COMPARAISON ═══════════════════════ -->
+<div id="view-compare" class="view">
+  <div class="stitle">Com<em>paraison</em></div>
+  <div class="card">
+    <div class="card-title">Sélectionner les biens</div>
+    <div class="cmp-sel" id="cmp-sel"></div>
+    <button class="btn btn-p btn-sm" onclick="buildComparison()">Comparer →</button>
+  </div>
+  <div id="cmp-result"></div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nb active" onclick="showView('dashboard',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Tableau
+  </button>
+  <button class="nb" onclick="showView('new',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    Nouveau
+  </button>
+  <button class="nb" onclick="showView('biens',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+    Historique
+    <span class="nb-dot" id="dot-biens"></span>
+  </button>
+  <button class="nb" onclick="showView('compare',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Comparer
+  </button>
+</nav>
+
+<!-- ═══════════════════════ MODAL DETAIL ═══════════════════════ -->
+<div class="mo" id="detail-modal" onclick="closeMo(event)">
+  <div class="mo-box">
+    <div class="mo-handle"></div>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ MODAL SETTINGS ═══════════════════════ -->
+<div class="mo" id="settings-modal" onclick="closeMoSettings(event)">
+  <div class="mo-box">
+    <div class="mo-handle"></div>
+    <div class="mo-title">⚙ Paramètres globaux</div>
+
+    <div class="settings-section">
+      <div class="card-title">Taux de référence</div>
+      <div class="settings-row">
+        <div><div class="settings-label">Taux crédit par défaut (%)</div><div class="settings-sub">Appliqué à tout nouveau projet</div></div>
+        <input type="number" id="s-taux" step="0.1">
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Assurance emprunteur (€/mois)</div></div>
+        <input type="number" id="s-assurance">
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="card-title">Seuils de rentabilité</div>
+      <div class="settings-row">
+        <div><div class="settings-label">Seuil résidentiel (%)</div><div class="settings-sub">Rendement brut minimum</div></div>
+        <input type="number" id="s-seuil-r" step="0.5">
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Seuil professionnel (%)</div></div>
+        <input type="number" id="s-seuil-p" step="0.5">
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="card-title">Frais notaire par défaut</div>
+      <div class="settings-row">
+        <div><div class="settings-label">Résidentiel ancien (%)</div></div>
+        <input type="number" id="s-notaire-r" step="0.5">
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Professionnel (%)</div></div>
+        <input type="number" id="s-notaire-p" step="0.5">
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="card-title">Données</div>
+      <button class="btn btn-d btn-sm" onclick="clearAllData()">🗑 Effacer toutes les données</button>
+      <button class="btn btn-t btn-sm" style="margin-top:6px" onclick="exportJSON()">↓ Sauvegarder en JSON</button>
+    </div>
+
+    <button class="btn btn-p" onclick="saveSettings()">Enregistrer les paramètres</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let currentType = 'residentiel';
+let currentHorizon = 10;
+let currentFilter = 'all';
+let currentSort = 'date';
+let biens = JSON.parse(localStorage.getItem('immo_biens_v2') || '[]');
+
+let settings = Object.assign({
+  taux: 3.8, assurance: 0,
+  seuilR: 10, seuilP: 7,
+  notaireR: 8, notaireP: 4
+}, JSON.parse(localStorage.getItem('immo_settings') || '{}'));
+
+// ═══════════════════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════════════════
+function showView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'biens') renderBiens();
+  if (name === 'compare') renderCmpSel();
+  if (name === 'new' && !document.getElementById('f-editid').value) resetForm();
+}
+
+// ═══════════════════════════════════════════════════════════
+// TYPE & HORIZON
+// ═══════════════════════════════════════════════════════════
+function setType(type, btn) {
+  currentType = type;
+  document.querySelectorAll('.tabs .tbtn').forEach(b => {
+    if (['residentiel','professionnel'].some(t => b.onclick && b.onclick.toString().includes(t))) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  const isPro = type === 'professionnel';
+  document.getElementById('f-notaire').value = isPro ? settings.notaireP : settings.notaireR;
+  document.getElementById('f-vacance').value = isPro ? 12 : 8.3;
+  document.getElementById('f-regime').value = isPro ? 'pro_notva' : 'nu';
+  document.getElementById('f-duree').value = isPro ? 15 : 20;
+  document.getElementById('f-taux').value = settings.taux;
+  document.getElementById('f-assurance').value = settings.assurance;
+  autoCalc();
+}
+
+function setHorizon(h, btn) {
+  currentHorizon = h;
+  document.querySelectorAll('#view-new .card:last-of-type .tbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  autoCalc();
+}
+
+function updateRevSlider() {
+  const v = parseFloat(document.getElementById('f-revalorisation').value);
+  document.getElementById('rev-val').textContent = (v >= 0 ? '+' : '') + v + '%';
+}
+
+// ═══════════════════════════════════════════════════════════
+// CALCUL
+// ═══════════════════════════════════════════════════════════
+function mensualiteCredit(capital, tauxAnnuel, dureeAns) {
+  if (!capital || capital <= 0) return 0;
+  const r = tauxAnnuel / 100 / 12;
+  const n = dureeAns * 12;
+  if (r === 0) return capital / n;
+  return capital * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+}
+
+function capitalRestantDu(capital, taux, duree, annees) {
+  const r = taux / 100 / 12;
+  const n = duree * 12;
+  const k = annees * 12;
+  if (r === 0) return capital * (1 - k / n);
+  const m = capital * r * Math.pow(1+r,n) / (Math.pow(1+r,n)-1);
+  return m * (1 - Math.pow(1+r, k-n)) / r;
+}
+
+function calcTRI(fluxInitial, fluxAnnuels, valFinale) {
+  // Newton-Raphson
+  let r = 0.08;
+  for (let iter = 0; iter < 100; iter++) {
+    let npv = fluxInitial;
+    let dnpv = 0;
+    for (let i = 0; i < fluxAnnuels.length; i++) {
+      npv += fluxAnnuels[i] / Math.pow(1 + r, i + 1);
+      dnpv -= (i + 1) * fluxAnnuels[i] / Math.pow(1 + r, i + 2);
+    }
+    npv += valFinale / Math.pow(1 + r, fluxAnnuels.length);
+    dnpv -= fluxAnnuels.length * valFinale / Math.pow(1 + r, fluxAnnuels.length + 1);
+    const rNew = r - npv / dnpv;
+    if (Math.abs(rNew - r) < 0.0001) return rNew * 100;
+    r = rNew;
+  }
+  return r * 100;
+}
+
+function getFormValues() {
+  return {
+    nom: document.getElementById('f-nom').value.trim() || 'Sans nom',
+    url: document.getElementById('f-url').value.trim(),
+    loc: document.getElementById('f-loc').value.trim(),
+    surface: parseFloat(document.getElementById('f-surface').value) || 0,
+    notes: document.getElementById('f-notes').value.trim(),
+    prix: parseFloat(document.getElementById('f-prix').value) || 0,
+    travaux: parseFloat(document.getElementById('f-travaux').value) || 0,
+    notaire: parseFloat(document.getElementById('f-notaire').value) || 8,
+    apport: parseFloat(document.getElementById('f-apport').value) || 0,
+    taux: parseFloat(document.getElementById('f-taux').value) || settings.taux,
+    duree: parseInt(document.getElementById('f-duree').value) || 20,
+    assurance: parseFloat(document.getElementById('f-assurance').value) || 0,
+    loyer: parseFloat(document.getElementById('f-loyer').value) || 0,
+    vacance: parseFloat(document.getElementById('f-vacance').value) || 8.3,
+    taxe: parseFloat(document.getElementById('f-taxe').value) || 0,
+    copro: parseFloat(document.getElementById('f-copro').value) || 0,
+    pno: parseFloat(document.getElementById('f-pno').value) || 0,
+    gestion: parseFloat(document.getElementById('f-gestion').value) || 0,
+    autres: parseFloat(document.getElementById('f-autres').value) || 0,
+    regime: document.getElementById('f-regime').value,
+    tmi: parseFloat(document.getElementById('f-tmi').value) || 30,
+    revalorisation: parseFloat(document.getElementById('f-revalorisation').value) || 2,
+    horizon: currentHorizon,
+    type: currentType,
+  };
+}
+
+function compute(v) {
+  const fraisNotaire = v.prix * v.notaire / 100;
+  const prixRevient = v.prix + fraisNotaire + v.travaux;
+  const capital = Math.max(0, prixRevient - v.apport);
+  const apportPct = v.prix > 0 ? (v.apport / v.prix * 100) : 0;
+
+  const mensualite = mensualiteCredit(capital, v.taux, v.duree);
+  const mensualiteTotal = mensualite + v.assurance;
+
+  const loyerAnnuel = v.loyer * 12;
+  const loyerEffectif = loyerAnnuel * (1 - v.vacance / 100);
+  const gestionAnnuel = loyerEffectif * v.gestion / 100;
+  const chargesAnnuelles = v.taxe + v.copro + v.pno + gestionAnnuel + v.autres;
+
+  const revenuNet = loyerEffectif - chargesAnnuelles;
+  const rendBrut = prixRevient > 0 ? (loyerAnnuel / prixRevient * 100) : 0;
+  const rendNet = prixRevient > 0 ? (revenuNet / prixRevient * 100) : 0;
+
+  // Fiscalité
+  let impot = 0;
+  const interetsAnnuels = capital * v.taux / 100;
+  if (v.regime === 'nu') {
+    const revImposable = Math.max(0, revenuNet - interetsAnnuels);
+    impot = revImposable * (v.tmi / 100 + 0.172);
+  } else if (v.regime === 'lmnp_micro') {
+    impot = loyerEffectif * 0.5 * (v.tmi / 100 + 0.172);
+  } else if (v.regime === 'lmnp_reel') {
+    const amort = prixRevient * 0.75 / 25; // bâti 75%, 25 ans
+    const revImposable = Math.max(0, revenuNet - amort - interetsAnnuels);
+    impot = revImposable > 0 ? revImposable * (v.tmi / 100 + 0.172) : 0;
+  } else if (v.regime === 'pro_tva') {
+    const loyerHT = loyerEffectif / 1.2;
+    const revNetHT = loyerHT - chargesAnnuelles;
+    impot = Math.max(0, revNetHT) * (v.tmi / 100 + 0.172);
+  } else {
+    impot = Math.max(0, revenuNet) * (v.tmi / 100 + 0.172);
+  }
+
+  const revNetNet = revenuNet - impot;
+  const rendNetNet = prixRevient > 0 ? (revNetNet / prixRevient * 100) : 0;
+  const cashflowMensuel = (revenuNet - mensualiteTotal * 12) / 12;
+  const cashflowNetMensuel = (revNetNet - mensualiteTotal * 12) / 12;
+
+  // TRI
+  const horizons = [10, 15, 20, 25];
+  const triResults = {};
+  horizons.forEach(h => {
+    if (v.prixRevient <= 0 || v.loyer <= 0) { triResults[h] = 0; return; }
+    const fluxInitial = -v.apport || -prixRevient * 0.1;
+    const fluxAnnuels = [];
+    for (let y = 1; y <= h; y++) fluxAnnuels.push(revNetNet - mensualiteTotal * 12);
+    const prxRevente = v.prix * Math.pow(1 + v.revalorisation / 100, h);
+    const crd = capitalRestantDu(capital, v.taux, v.duree, Math.min(h, v.duree));
+    const plusValue = Math.max(0, prxRevente - v.prix);
+    const impotPV = plusValue * 0.19 * Math.max(0, 1 - h * 0.06) + plusValue * 0.172 * Math.max(0, 1 - h * 0.085);
+    const produitNet = prxRevente - crd - impotPV;
+    try { triResults[h] = calcTRI(fluxInitial, fluxAnnuels.slice(0, -1), fluxAnnuels[fluxAnnuels.length - 1] + produitNet); }
+    catch { triResults[h] = 0; }
+  });
+
+  // Simulation revente à l'horizon choisi
+  const H = v.horizon || 10;
+  const prxRevente = v.prix * Math.pow(1 + v.revalorisation / 100, H);
+  const crd = capitalRestantDu(capital, v.taux, v.duree, Math.min(H, v.duree));
+  const plusValueBrute = Math.max(0, prxRevente - v.prix);
+  const abattPV = Math.max(0, 1 - H * 0.06);
+  const abattPS = Math.max(0, 1 - H * 0.085);
+  const impotPV = plusValueBrute * 0.19 * abattPV + plusValueBrute * 0.172 * abattPS;
+  const produitNetRevente = prxRevente - crd - impotPV;
+  const capitalInvesti = v.apport || prixRevient * 0.1;
+  const effortTotal = capitalInvesti + Math.max(0, -cashflowNetMensuel * 12 * H);
+
+  return {
+    fraisNotaire, prixRevient, capital, apportPct,
+    mensualite, mensualiteTotal,
+    loyerAnnuel, loyerEffectif, chargesAnnuelles, interetsAnnuels,
+    revenuNet, rendBrut, rendNet, rendNetNet,
+    impot, cashflowMensuel, cashflowNetMensuel,
+    triResults, H,
+    prxRevente, crd, plusValueBrute, impotPV, produitNetRevente,
+    capitalInvesti, effortTotal
+  };
+}
+
+function seuil(type) {
+  return type === 'professionnel' ? settings.seuilP : settings.seuilR;
+}
+
+function cc(val, ok, mid) {
+  return val >= ok ? 'good' : val >= mid ? 'warn' : 'bad';
+}
+
+function fmt(n, d = 0) {
+  if (isNaN(n) || n === undefined) return '—';
+  return n.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+
+// ═══════════════════════════════════════════════════════════
+// AUTO CALC
+// ═══════════════════════════════════════════════════════════
+function autoCalc() {
+  const v = getFormValues();
+  if (!v.prix || !v.loyer) { document.getElementById('results-card').style.display = 'none'; return; }
+  const r = compute(v);
+  const s = seuil(currentType);
+  document.getElementById('results-card').style.display = 'block';
+
+  const alertClass = r.rendBrut >= s ? 'alert-good' : r.rendBrut >= s * 0.75 ? 'alert-warn' : 'alert-bad';
+  const alertMsg = r.rendBrut >= s ? `✅ Critère ${s}% atteint — Rendement brut : ${fmt(r.rendBrut, 2)}%`
+    : `${r.rendBrut >= s * 0.75 ? '⚠️' : '❌'} Objectif ${s}% — Écart : ${fmt(s - r.rendBrut, 2)} pts`;
+
+  const apportAlert = v.apport / v.prix > 0.10
+    ? `<div class="alert alert-warn">⚠️ Apport > 10% du prix (${fmt(v.apport / v.prix * 100, 1)}%)</div>` : '';
+
+  // TRI bars
+  const triH = [10,15,20,25];
+  const triMax = Math.max(...triH.map(h => Math.abs(r.triResults[h] || 0)), 1);
+  const triBars = triH.map(h => {
+    const tri = r.triResults[h] || 0;
+    const pct = Math.min(100, Math.abs(tri) / triMax * 100);
+    const col = tri >= 8 ? 'var(--good)' : tri >= 4 ? 'var(--warn)' : 'var(--bad)';
+    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+      <div style="font-size:0.65rem;color:${col};font-weight:700;font-family:var(--fd)">${fmt(tri,1)}%</div>
+      <div style="height:50px;display:flex;align-items:flex-end;width:100%">
+        <div style="width:100%;height:${pct}%;background:${col};border-radius:3px 3px 0 0;min-height:4px"></div>
+      </div>
+      <div style="font-size:0.6rem;color:var(--muted)">${h}a</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('results-content').innerHTML = `
+    <div class="alert ${alertClass}">${alertMsg}</div>
+    ${apportAlert}
+    <div class="rg">
+      <div class="ri"><div class="rl">Prix de revient</div><div class="rv sm">${fmt(r.prixRevient)} €</div></div>
+      <div class="ri"><div class="rl">Capital emprunté</div><div class="rv sm">${fmt(r.capital)} €</div></div>
+      <div class="ri"><div class="rl">Mensualité totale</div><div class="rv sm">${fmt(r.mensualiteTotal)} €/m</div></div>
+      <div class="ri"><div class="rl">Apport / Prix</div><div class="rv ${r.apportPct <= 10 ? 'good' : 'warn'} sm">${fmt(r.apportPct, 1)}%</div></div>
+      <div class="ri"><div class="rl">Rendement brut</div><div class="rv ${cc(r.rendBrut, s, s*0.75)}">${fmt(r.rendBrut, 2)}%</div></div>
+      <div class="ri"><div class="rl">Rendement net</div><div class="rv ${cc(r.rendNet, s*0.75, s*0.5)}">${fmt(r.rendNet, 2)}%</div></div>
+      <div class="ri"><div class="rl">Rendement net-net</div><div class="rv ${cc(r.rendNetNet, s*0.6, s*0.4)}">${fmt(r.rendNetNet, 2)}%</div></div>
+      <div class="ri"><div class="rl">Impôt annuel estimé</div><div class="rv sm">${fmt(r.impot)} €</div></div>
+      <div class="ri full highlight"><div class="rl">Cash-flow mensuel NET (après crédit + impôts)</div><div class="rv ${r.cashflowNetMensuel >= 0 ? 'accent' : 'bad'}">${r.cashflowNetMensuel >= 0 ? '+' : ''}${fmt(r.cashflowNetMensuel)} €/mois</div></div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="card-title">TRI — Taux de Rendement Interne par horizon</div>
+    <div style="display:flex;gap:6px;height:80px">${triBars}</div>
+    <div style="font-size:0.68rem;color:var(--muted);margin-top:6px">TRI annualisé incluant plus-value estimée à +${v.revalorisation}%/an</div>
+
+    <div class="divider"></div>
+    <div class="card-title">Simulation revente à ${r.H} ans</div>
+    <div class="rg">
+      <div class="ri"><div class="rl">Prix de revente estimé</div><div class="rv sm">${fmt(r.prxRevente)} €</div></div>
+      <div class="ri"><div class="rl">Capital restant dû</div><div class="rv sm">${fmt(r.crd)} €</div></div>
+      <div class="ri"><div class="rl">Plus-value brute</div><div class="rv ${r.plusValueBrute > 0 ? 'good' : 'muted'} sm">${fmt(r.plusValueBrute)} €</div></div>
+      <div class="ri"><div class="rl">Impôt sur PV estimé</div><div class="rv sm">${fmt(r.impotPV)} €</div></div>
+      <div class="ri full highlight"><div class="rl">Produit net de revente (après remb. crédit + impôt PV)</div><div class="rv ${r.produitNetRevente > r.capitalInvesti ? 'good' : 'warn'}">${fmt(r.produitNetRevente)} €</div></div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════
+// SAVE / EDIT
+// ═══════════════════════════════════════════════════════════
+function saveBien() {
+  const v = getFormValues();
+  if (!v.prix || !v.loyer) { showToast('⚠ Renseigne au moins le prix et le loyer'); return; }
+  const r = compute(v);
+  const editId = document.getElementById('f-editid').value;
+  const bien = {
+    id: editId ? parseInt(editId) : Date.now(),
+    date: new Date().toLocaleDateString('fr-FR'),
+    ...v, ...r
+  };
+  if (editId) {
+    biens = biens.map(b => b.id === bien.id ? bien : b);
+    showToast('Bien mis à jour ✓');
+  } else {
+    biens.unshift(bien);
+    showToast('Bien enregistré ✓');
+  }
+  localStorage.setItem('immo_biens_v2', JSON.stringify(biens));
+  document.getElementById('dot-biens').classList.add('show');
+  resetForm();
+  renderDashboard();
+}
+
+function editBien(id) {
+  const b = biens.find(x => x.id === id);
+  if (!b) return;
+  closeModalDirect();
+  // Nav to form
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-new').classList.add('active');
+  document.querySelectorAll('.nb')[1].classList.add('active');
+
+  document.getElementById('form-title').innerHTML = 'Modifier <em>le bien</em>';
+  document.getElementById('f-editid').value = b.id;
+  currentType = b.type;
+
+  // Set tabs
+  document.querySelectorAll('.tabs .tbtn').forEach((btn, i) => {
+    btn.classList.toggle('active', (i === 0 && b.type === 'residentiel') || (i === 1 && b.type === 'professionnel'));
+  });
+
+  const fields = ['nom','url','loc','surface','notes','prix','travaux','notaire','apport','taux','assurance','loyer','vacance','taxe','copro','pno','gestion','autres'];
+  fields.forEach(f => {
+    const el = document.getElementById('f-' + f);
+    if (el) el.value = b[f] !== undefined ? b[f] : '';
+  });
+  document.getElementById('f-duree').value = b.duree || 20;
+  document.getElementById('f-regime').value = b.regime || 'nu';
+  document.getElementById('f-tmi').value = b.tmi || 30;
+  document.getElementById('f-revalorisation').value = b.revalorisation || 2;
+  updateRevSlider();
+  currentHorizon = b.horizon || 10;
+  document.querySelectorAll('#view-new .card:last-of-type .tbtn').forEach(btn => {
+    btn.classList.toggle('active', btn.id === 'h' + currentHorizon);
+  });
+  autoCalc();
+  window.scrollTo(0, 0);
+}
+
+function deleteBien(id) {
+  if (!confirm('Supprimer ce bien définitivement ?')) return;
+  biens = biens.filter(b => b.id !== id);
+  localStorage.setItem('immo_biens_v2', JSON.stringify(biens));
+  renderBiens(); renderDashboard(); closeModalDirect();
+  showToast('Bien supprimé');
+}
+
+function resetForm() {
+  document.getElementById('f-editid').value = '';
+  document.getElementById('form-title').innerHTML = 'Nouveau <em>projet</em>';
+  ['nom','url','loc','surface','notes','prix','travaux','apport','loyer','taxe','copro','pno'].forEach(id => {
+    const el = document.getElementById('f-' + id); if (el) el.value = '';
+  });
+  document.getElementById('f-notaire').value = settings.notaireR;
+  document.getElementById('f-vacance').value = 8.3;
+  document.getElementById('f-gestion').value = 0;
+  document.getElementById('f-assurance').value = settings.assurance;
+  document.getElementById('f-taux').value = settings.taux;
+  document.getElementById('f-autres').value = 0;
+  document.getElementById('f-duree').value = 20;
+  document.getElementById('f-regime').value = 'nu';
+  document.getElementById('f-tmi').value = 30;
+  document.getElementById('f-revalorisation').value = 2;
+  updateRevSlider();
+  document.getElementById('results-card').style.display = 'none';
+  currentType = 'residentiel';
+  document.querySelectorAll('.tabs .tbtn')[0].classList.add('active');
+  document.querySelectorAll('.tabs .tbtn')[1].classList.remove('active');
+}
+
+// ═══════════════════════════════════════════════════════════
+// FILTER & SORT
+// ═══════════════════════════════════════════════════════════
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderBiens();
+}
+function setSort(s, el) {
+  currentSort = s;
+  document.querySelectorAll('.filter-chip').forEach(c => {
+    if (['rendBrut','cashflowNetMensuel','prixRevient','date'].some(x => c.onclick && c.onclick.toString().includes(x)))
+      c.classList.remove('active');
+  });
+  el.classList.add('active');
+  renderBiens();
+}
+
+function filteredSorted() {
+  let list = [...biens];
+  if (currentFilter !== 'all') list = list.filter(b => b.type === currentFilter);
+  list.sort((a, b) => {
+    if (currentSort === 'date') return b.id - a.id;
+    return (b[currentSort] || 0) - (a[currentSort] || 0);
+  });
+  return list;
+}
+
+// ═══════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════
+function renderDashboard() {
+  const total = biens.length;
+  const cf = biens.reduce((s, b) => s + (b.cashflowNetMensuel || 0), 0);
+  const avgR = total > 0 ? biens.reduce((s, b) => s + (b.rendBrut || 0), 0) / total : 0;
+  const totalInvest = biens.reduce((s, b) => s + (b.prixRevient || 0), 0);
+
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat s-blue"><div class="stat-l">Biens analysés</div><div class="stat-v" style="color:var(--a2)">${total}</div></div>
+    <div class="stat s-green"><div class="stat-l">Cash-flow net global</div><div class="stat-v" style="color:${cf >= 0 ? 'var(--good)' : 'var(--bad)'}">${cf >= 0 ? '+' : ''}${fmt(cf)} €</div></div>
+    <div class="stat s-yellow"><div class="stat-l">Rendement moyen</div><div class="stat-v" style="color:var(--a1)">${fmt(avgR, 2)}%</div></div>
+    <div class="stat s-orange"><div class="stat-l">Investissement total</div><div class="stat-v" style="color:var(--a3)">${totalInvest >= 1e6 ? fmt(totalInvest / 1e6, 2) + 'M' : fmt(totalInvest / 1000) + 'k'} €</div></div>
+  `;
+
+  if (total === 0) {
+    document.getElementById('dash-cashflow').innerHTML = '<div class="empty"><div class="empty-icon">📊</div><p>Aucun bien enregistré</p></div>';
+    document.getElementById('dash-chart').innerHTML = '';
+    document.getElementById('dash-recent').innerHTML = '';
+    return;
+  }
+
+  document.getElementById('dash-cashflow').innerHTML = biens.map(b => {
+    const maxAbs = Math.max(...biens.map(x => Math.abs(x.cashflowNetMensuel || 0)), 1);
+    const pct = Math.min(100, Math.abs(b.cashflowNetMensuel || 0) / maxAbs * 100);
+    const pos = (b.cashflowNetMensuel || 0) >= 0;
+    return `<div style="margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:3px">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;margin-right:8px">${b.nom}</span>
+        <span style="font-family:var(--fd);font-weight:700;color:${pos ? 'var(--good)' : 'var(--bad)'}">${pos ? '+' : ''}${fmt(b.cashflowNetMensuel || 0)} €</span>
+      </div>
+      <div class="score-bar"><div class="score-fill" style="width:${pct}%;background:${pos ? 'var(--good)' : 'var(--bad)'}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Rendement chart
+  const sortedR = [...biens].sort((a, b) => (b.rendBrut || 0) - (a.rendBrut || 0));
+  const maxR = Math.max(...sortedR.map(b => b.rendBrut || 0), 1);
+  document.getElementById('dash-chart').innerHTML = `
+    <div style="display:flex;gap:4px;align-items:flex-end;height:70px">
+      ${sortedR.map(b => {
+        const pct = (b.rendBrut || 0) / maxR * 100;
+        const s = seuil(b.type);
+        const col = (b.rendBrut || 0) >= s ? 'var(--good)' : (b.rendBrut || 0) >= s * 0.75 ? 'var(--warn)' : 'var(--bad)';
+        return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0">
+          <div style="font-size:0.6rem;color:${col};font-weight:700">${fmt(b.rendBrut||0,1)}%</div>
+          <div style="width:100%;height:${Math.max(pct,4)}%;background:${col};border-radius:3px 3px 0 0;min-height:6px;max-height:50px"></div>
+          <div style="font-size:0.55rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;text-align:center">${b.nom.substring(0,6)}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+
+  document.getElementById('dash-recent').innerHTML = biens.slice(0, 3).map(b => propCard(b)).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// PROP CARD
+// ═══════════════════════════════════════════════════════════
+function propCard(b) {
+  const s = seuil(b.type);
+  return `<div class="pc" onclick="showDetail(${b.id})">
+    <div class="pc-hdr">
+      <div class="pc-name">${b.nom}</div>
+      <span class="badge badge-${b.type[0]}">${b.type === 'professionnel' ? 'Pro' : 'Rési'}</span>
+    </div>
+    <div class="pc-metrics">
+      <div class="pc-m"><div class="rl">Brut</div><div class="rv sm" style="color:${(b.rendBrut||0)>=s?'var(--good)':'var(--warn)'}">${fmt(b.rendBrut||0,2)}%</div></div>
+      <div class="pc-m"><div class="rl">Net-net</div><div class="rv sm">${fmt(b.rendNetNet||0,2)}%</div></div>
+      <div class="pc-m"><div class="rl">Cash-flow</div><div class="rv sm" style="color:${(b.cashflowNetMensuel||0)>=0?'var(--good)':'var(--bad)'}">${(b.cashflowNetMensuel||0)>=0?'+':''}${fmt(b.cashflowNetMensuel||0)} €</div></div>
+      <div class="pc-m"><div class="rl">TRI ${b.horizon||10}a</div><div class="rv sm" style="color:var(--a2)">${fmt((b.triResults&&b.triResults[b.horizon||10])||0,1)}%</div></div>
+    </div>
+    <div class="pc-meta">
+      <span>${b.loc || '—'}</span>
+      ${b.surface ? `<span>${b.surface} m²</span>` : ''}
+      <span>${fmt(b.prixRevient/1000)}k€</span>
+      <span>${b.date}</span>
+    </div>
+    ${b.notes ? `<div style="font-size:0.72rem;color:var(--muted2);margin-top:6px;font-style:italic">"${b.notes.substring(0,80)}${b.notes.length>80?'…':''}"</div>` : ''}
+  </div>`;
+}
+
+function renderBiens() {
+  const list = filteredSorted();
+  document.getElementById('dot-biens').classList.remove('show');
+  if (list.length === 0) {
+    document.getElementById('biens-list').innerHTML = '<div class="empty"><div class="empty-icon">🏠</div><p>Aucun bien correspondant</p></div>';
+    return;
+  }
+  document.getElementById('biens-list').innerHTML = list.map(b => propCard(b)).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// DETAIL MODAL
+// ═══════════════════════════════════════════════════════════
+function showDetail(id) {
+  const b = biens.find(x => x.id === id);
+  if (!b) return;
+  const s = seuil(b.type);
+  const tri = (b.triResults && b.triResults[b.horizon || 10]) || 0;
+
+  document.getElementById('modal-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+      <div class="mo-title" style="margin:0;flex:1;margin-right:8px">${b.nom}</div>
+      <span class="badge badge-${b.type[0]}">${b.type === 'professionnel' ? 'Pro' : 'Rési'}</span>
+    </div>
+    <div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px">${b.loc||''} · ${b.surface?b.surface+' m² · ':''}${b.date}</div>
+    ${b.url ? `<div style="margin-bottom:10px"><a href="${b.url}" target="_blank" style="font-size:0.75rem">↗ Voir l'annonce</a></div>` : ''}
+    ${b.notes ? `<div class="alert alert-info" style="margin-bottom:12px;font-style:italic">${b.notes}</div>` : ''}
+
+    <div class="card-title">Acquisition & Financement</div>
+    <div class="rg" style="margin-bottom:14px">
+      <div class="ri"><div class="rl">Prix FAI</div><div class="rv sm">${fmt(b.prix)} €</div></div>
+      <div class="ri"><div class="rl">Prix de revient</div><div class="rv sm">${fmt(b.prixRevient)} €</div></div>
+      <div class="ri"><div class="rl">Apport</div><div class="rv ${(b.apportPct||0)<=10?'good':'warn'} sm">${fmt(b.apport)} € · ${fmt(b.apportPct||0,1)}%</div></div>
+      <div class="ri"><div class="rl">Mensualité</div><div class="rv sm">${fmt(b.mensualiteTotal)} €/m</div></div>
+      <div class="ri"><div class="rl">Durée</div><div class="rv sm">${b.duree} ans</div></div>
+      <div class="ri"><div class="rl">Taux</div><div class="rv sm">${b.taux}%</div></div>
+    </div>
+
+    <div class="card-title">Rentabilité</div>
+    <div class="rg" style="margin-bottom:14px">
+      <div class="ri"><div class="rl">Brut</div><div class="rv ${cc(b.rendBrut||0,s,s*0.75)}">${fmt(b.rendBrut||0,2)}%</div></div>
+      <div class="ri"><div class="rl">Net</div><div class="rv ${cc(b.rendNet||0,s*0.75,s*0.5)}">${fmt(b.rendNet||0,2)}%</div></div>
+      <div class="ri"><div class="rl">Net-net (${b.regime})</div><div class="rv ${cc(b.rendNetNet||0,s*0.6,s*0.4)}">${fmt(b.rendNetNet||0,2)}%</div></div>
+      <div class="ri"><div class="rl">TRI à ${b.horizon||10} ans</div><div class="rv" style="color:var(--a2)">${fmt(tri,2)}%</div></div>
+      <div class="ri full highlight"><div class="rl">Cash-flow NET mensuel</div><div class="rv ${(b.cashflowNetMensuel||0)>=0?'accent':'bad'}">${(b.cashflowNetMensuel||0)>=0?'+':''}${fmt(b.cashflowNetMensuel||0)} €/mois</div></div>
+    </div>
+
+    <div class="card-title">Simulation revente à ${b.horizon||10} ans (+${b.revalorisation||2}%/an)</div>
+    <div class="rg" style="margin-bottom:14px">
+      <div class="ri"><div class="rl">Prix revente estimé</div><div class="rv sm">${fmt(b.prxRevente||0)} €</div></div>
+      <div class="ri"><div class="rl">Capital restant dû</div><div class="rv sm">${fmt(b.crd||0)} €</div></div>
+      <div class="ri"><div class="rl">Plus-value brute</div><div class="rv sm" style="color:var(--good)">${fmt(b.plusValueBrute||0)} €</div></div>
+      <div class="ri"><div class="rl">Impôt PV</div><div class="rv sm">${fmt(b.impotPV||0)} €</div></div>
+      <div class="ri full"><div class="rl">Produit net de revente</div><div class="rv ${(b.produitNetRevente||0)>0?'good':'bad'}">${fmt(b.produitNetRevente||0)} €</div></div>
+    </div>
+
+    <div class="card-title">Charges annuelles</div>
+    <div style="font-size:0.8rem;display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-bottom:16px">
+      <span style="color:var(--muted)">Loyer annuel brut</span><span>${fmt(b.loyerAnnuel||0)} €</span>
+      <span style="color:var(--muted)">Loyer effectif (vacance ${b.vacance}%)</span><span>${fmt(b.loyerEffectif||0)} €</span>
+      <span style="color:var(--muted)">Taxe foncière</span><span>${fmt(b.taxe||0)} €</span>
+      <span style="color:var(--muted)">Charges copropriété</span><span>${fmt(b.copro||0)} €</span>
+      <span style="color:var(--muted)">Assurance PNO</span><span>${fmt(b.pno||0)} €</span>
+      <span style="color:var(--muted)">Gestion agence</span><span>${b.gestion||0}%</span>
+      <span style="color:var(--muted)">Impôt annuel</span><span>${fmt(b.impot||0)} €</span>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-p" onclick="exportPDF(${b.id})" style="flex:1">↓ PDF</button>
+      <button class="btn btn-t" onclick="editBien(${b.id})" style="flex:1">✏ Modifier</button>
+    </div>
+    <button class="btn btn-d" onclick="deleteBien(${b.id})">🗑 Supprimer ce bien</button>
+  `;
+  document.getElementById('detail-modal').classList.add('open');
+}
+
+function closeMo(e) { if (e.target === document.getElementById('detail-modal')) closeModalDirect(); }
+function closeModalDirect() { document.getElementById('detail-modal').classList.remove('open'); }
+
+// ═══════════════════════════════════════════════════════════
+// COMPARAISON
+// ═══════════════════════════════════════════════════════════
+function renderCmpSel() {
+  document.getElementById('cmp-sel').innerHTML = biens.length
+    ? biens.map(b => `<div class="cmp-chip" onclick="this.classList.toggle('sel')" data-id="${b.id}">${b.nom}</div>`).join('')
+    : '<div style="color:var(--muted);font-size:0.82rem">Aucun bien</div>';
+}
+
+function buildComparison() {
+  const sel = [...document.querySelectorAll('.cmp-chip.sel')].map(el => el.dataset.id);
+  if (sel.length < 2) { showToast('Sélectionne au moins 2 biens'); return; }
+  const list = biens.filter(b => sel.includes(String(b.id)));
+
+  const rows = [
+    ['Type', b => b.type === 'professionnel' ? '🏢 Pro' : '🏠 Rési', null],
+    ['Localisation', b => b.loc || '—', null],
+    ['Surface', b => b.surface ? b.surface + ' m²' : '—', null],
+    ['Prix FAI', b => fmt(b.prix) + ' €', null],
+    ['Prix de revient', b => fmt(b.prixRevient) + ' €', null],
+    ['Apport', b => fmt(b.apportPct||0,1) + '%', 'min'],
+    ['Mensualité', b => fmt(b.mensualiteTotal) + ' €/m', 'min'],
+    ['Loyer mensuel', b => fmt(b.loyer) + ' €', 'max'],
+    ['Rendement brut', b => fmt(b.rendBrut||0,2) + '%', 'max'],
+    ['Rendement net', b => fmt(b.rendNet||0,2) + '%', 'max'],
+    ['Rendement net-net', b => fmt(b.rendNetNet||0,2) + '%', 'max'],
+    ['Cash-flow net/mois', b => (b.cashflowNetMensuel>=0?'+':'') + fmt(b.cashflowNetMensuel||0) + ' €', 'max'],
+    ['TRI (' + (list[0]?.horizon||10) + 'a)', b => fmt((b.triResults&&b.triResults[b.horizon||10])||0,2) + '%', 'max'],
+    ['Plus-value estimée', b => fmt(b.plusValueBrute||0) + ' €', 'max'],
+    ['Produit net revente', b => fmt(b.produitNetRevente||0) + ' €', 'max'],
+    ['Impôt annuel', b => fmt(b.impot||0) + ' €', 'min'],
+    ['Régime fiscal', b => b.regime, null],
+    ['Durée / Taux', b => b.duree + 'a / ' + b.taux + '%', null],
+  ];
+
+  // Find best/worst per numeric row
+  const getBest = (row, vals) => {
+    const nums = vals.map(v => parseFloat(v.replace(/[^\d.-]/g,'')) || 0);
+    if (row[2] === 'max') return nums.indexOf(Math.max(...nums));
+    if (row[2] === 'min') return nums.indexOf(Math.min(...nums));
+    return -1;
+  };
+
+  document.getElementById('cmp-result').innerHTML = `
+    <div class="card cmp-tbl">
+      <table>
+        <thead><tr><th>Indicateur</th>${list.map(b => `<th>${b.nom}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${rows.map(row => {
+            const vals = list.map(b => row[1](b));
+            const bestIdx = getBest(row, vals);
+            return `<tr><td style="color:var(--muted2)">${row[0]}</td>${vals.map((v,i) => `<td class="${i===bestIdx?'best':''}">${v}</td>`).join('')}</tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div style="font-size:0.7rem;color:var(--muted);padding:8px 4px">
+      <span style="color:var(--a1);font-weight:700">Surligné</span> = meilleur score sur ce critère
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════════
+function openSettings() {
+  document.getElementById('s-taux').value = settings.taux;
+  document.getElementById('s-assurance').value = settings.assurance;
+  document.getElementById('s-seuil-r').value = settings.seuilR;
+  document.getElementById('s-seuil-p').value = settings.seuilP;
+  document.getElementById('s-notaire-r').value = settings.notaireR;
+  document.getElementById('s-notaire-p').value = settings.notaireP;
+  document.getElementById('settings-modal').classList.add('open');
+}
+function saveSettings() {
+  settings.taux = parseFloat(document.getElementById('s-taux').value) || 3.8;
+  settings.assurance = parseFloat(document.getElementById('s-assurance').value) || 0;
+  settings.seuilR = parseFloat(document.getElementById('s-seuil-r').value) || 10;
+  settings.seuilP = parseFloat(document.getElementById('s-seuil-p').value) || 7;
+  settings.notaireR = parseFloat(document.getElementById('s-notaire-r').value) || 8;
+  settings.notaireP = parseFloat(document.getElementById('s-notaire-p').value) || 4;
+  localStorage.setItem('immo_settings', JSON.stringify(settings));
+  document.getElementById('settings-modal').classList.remove('open');
+  showToast('Paramètres enregistrés ✓');
+}
+function closeMoSettings(e) { if (e.target === document.getElementById('settings-modal')) document.getElementById('settings-modal').classList.remove('open'); }
+function clearAllData() {
+  if (!confirm('Effacer TOUTES les données ? Cette action est irréversible.')) return;
+  biens = []; localStorage.removeItem('immo_biens_v2');
+  document.getElementById('settings-modal').classList.remove('open');
+  renderDashboard(); showToast('Données effacées');
+}
+function exportJSON() {
+  const data = JSON.stringify({ biens, settings, exportDate: new Date().toISOString() }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url;
+  a.download = `ImmoTrack_backup_${new Date().toLocaleDateString('fr-FR').replace(/\//g,'-')}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('JSON exporté ✓');
+}
+
+// ═══════════════════════════════════════════════════════════
+// EXPORT PDF (fiche individuelle)
+// ═══════════════════════════════════════════════════════════
+function exportPDF(id) {
+  const b = biens.find(x => x.id === id);
+  if (!b) return;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, M = 14;
+  let y = 0;
+
+  // Header band
+  doc.setFillColor(8, 10, 15);
+  doc.rect(0, 0, W, 32, 'F');
+  doc.setFillColor(232, 255, 71);
+  doc.rect(0, 0, 4, 32, 'F');
+  doc.setTextColor(232, 255, 71);
+  doc.setFontSize(16); doc.setFont('helvetica', 'bold');
+  doc.text('ImmoTrack Pro', M + 4, 12);
+  doc.setTextColor(180, 190, 200);
+  doc.setFontSize(8); doc.setFont('helvetica', 'normal');
+  doc.text('Analyse investissement immobilier · v2.0', M + 4, 19);
+  doc.text('Généré le ' + new Date().toLocaleDateString('fr-FR'), W - M, 19, { align: 'right' });
+  y = 40;
+
+  // Bien name
+  doc.setFillColor(240, 243, 246);
+  doc.rect(M, y - 5, W - M * 2, 20, 'F');
+  doc.setTextColor(8, 10, 15);
+  doc.setFontSize(13); doc.setFont('helvetica', 'bold');
+  doc.text(b.nom, M + 3, y + 4);
+  doc.setFontSize(8); doc.setFont('helvetica', 'normal');
+  doc.setTextColor(100, 110, 120);
+  const typeLabel = b.type === 'professionnel' ? 'Local professionnel' : 'Résidentiel';
+  doc.text(`${typeLabel} · ${b.loc || ''} · ${b.surface ? b.surface + ' m² · ' : ''}${b.date}`, M + 3, y + 10);
+  if (b.url) doc.text(b.url.substring(0, 80), M + 3, y + 15.5);
+  y += 24;
+
+  const section = (title, color = [8,10,15]) => {
+    doc.setFillColor(...color);
+    doc.rect(M, y, W - M * 2, 6.5, 'F');
+    doc.setTextColor(color[0] < 50 ? 200 : 30, color[1] < 50 ? 200 : 30, color[2] < 50 ? 200 : 30);
+    doc.setFontSize(8.5); doc.setFont('helvetica', 'bold');
+    doc.text(title.toUpperCase(), M + 2, y + 4.5);
+    y += 9;
+  };
+
+  const row = (label, val, colorType) => {
+    doc.setFontSize(8.5); doc.setFont('helvetica', 'normal');
+    doc.setTextColor(90, 100, 115);
+    doc.text(label, M + 2, y);
+    doc.setFont('helvetica', 'bold');
+    if (colorType === 'good') doc.setTextColor(40, 160, 80);
+    else if (colorType === 'bad') doc.setTextColor(200, 50, 70);
+    else if (colorType === 'warn') doc.setTextColor(180, 130, 20);
+    else if (colorType === 'accent') doc.setTextColor(100, 150, 10);
+    else doc.setTextColor(20, 25, 35);
+    doc.text(String(val), W - M, y, { align: 'right' });
+    doc.setDrawColor(225, 228, 235);
+    doc.line(M, y + 1.5, W - M, y + 1.5);
+    y += 7;
+  };
+
+  const s = seuil(b.type);
+  section('Acquisition & Financement', [8,10,15]);
+  row('Prix FAI', fmt(b.prix) + ' €');
+  row('Frais de notaire (' + b.notaire + '%)', fmt(b.fraisNotaire||0) + ' €');
+  row('Travaux', fmt(b.travaux||0) + ' €');
+  row('Prix de revient total', fmt(b.prixRevient) + ' €');
+  row('Apport', fmt(b.apport) + ' € (' + fmt(b.apportPct||0,1) + '%)');
+  row('Capital emprunté', fmt(b.capital) + ' €');
+  row('Durée / Taux', b.duree + ' ans · ' + b.taux + '%');
+  row('Mensualité crédit + assurance', fmt(b.mensualiteTotal) + ' €/mois');
+  y += 3;
+
+  section('Revenus & Charges', [20, 28, 45]);
+  row('Loyer mensuel HC', fmt(b.loyer) + ' €/mois');
+  row('Loyer annuel brut', fmt(b.loyerAnnuel||0) + ' €');
+  row('Vacance locative', b.vacance + '%');
+  row('Loyer annuel effectif', fmt(b.loyerEffectif||0) + ' €');
+  row('Taxe foncière', fmt(b.taxe||0) + ' €');
+  row('Charges copropriété', fmt(b.copro||0) + ' €');
+  row('Assurance PNO + autres', fmt((b.pno||0) + (b.autres||0)) + ' €');
+  row('Gestion agence', (b.gestion||0) + '%');
+  y += 3;
+
+  section('Rentabilité & Fiscalité', [8,10,15]);
+  row('Rendement brut', fmt(b.rendBrut||0,2) + '%', (b.rendBrut||0)>=s?'good':'bad');
+  row('Rendement net', fmt(b.rendNet||0,2) + '%', (b.rendNet||0)>=s*0.75?'good':'warn');
+  row('Régime fiscal / TMI', b.regime + ' · ' + b.tmi + '%');
+  row('Impôt annuel estimé', fmt(b.impot||0) + ' €');
+  row('Rendement net-net', fmt(b.rendNetNet||0,2) + '%', (b.rendNetNet||0)>=s*0.6?'good':'warn');
+  y += 3;
+
+  section('Cash-flow & TRI', [20, 28, 45]);
+  row('Cash-flow mensuel brut', fmt(b.cashflowMensuel||0) + ' €/mois', (b.cashflowMensuel||0)>=0?'good':'bad');
+  row('Cash-flow mensuel NET', fmt(b.cashflowNetMensuel||0) + ' €/mois', (b.cashflowNetMensuel||0)>=0?'accent':'bad');
+  const triH = [10,15,20,25];
+  triH.forEach(h => {
+    const tri = (b.triResults && b.triResults[h]) || 0;
+    row('TRI à ' + h + ' ans', fmt(tri,2) + '%', tri>=8?'good':tri>=4?'warn':'bad');
+  });
+  y += 3;
+
+  section('Simulation Revente à ' + (b.horizon||10) + ' ans', [8,10,15]);
+  row('Revalorisation annuelle', '+' + (b.revalorisation||2) + '%/an');
+  row('Prix de revente estimé', fmt(b.prxRevente||0) + ' €');
+  row('Capital restant dû', fmt(b.crd||0) + ' €');
+  row('Plus-value brute', fmt(b.plusValueBrute||0) + ' €', 'good');
+  row('Impôt sur plus-value (abattem. inclus)', fmt(b.impotPV||0) + ' €');
+  row('Produit NET de revente', fmt(b.produitNetRevente||0) + ' €', (b.produitNetRevente||0)>0?'good':'bad');
+  y += 5;
+
+  // Notes
+  if (b.notes) {
+    doc.setFillColor(240, 243, 246);
+    doc.rect(M, y, W - M * 2, 14, 'F');
+    doc.setTextColor(80, 90, 100);
+    doc.setFontSize(7.5); doc.setFont('helvetica', 'italic');
+    const lines = doc.splitTextToSize(b.notes, W - M * 2 - 6);
+    doc.text(lines.slice(0,2), M + 3, y + 5);
+    y += 17;
+  }
+
+  // Verdict
+  doc.setFillColor(8, 10, 15);
+  doc.rect(M, y, W - M * 2, 22, 'F');
+  doc.setFillColor(232, 255, 71);
+  doc.rect(M, y, 3, 22, 'F');
+  const ok = (b.rendBrut||0) >= s;
+  doc.setTextColor(232, 255, 71);
+  doc.setFontSize(10); doc.setFont('helvetica', 'bold');
+  doc.text(ok ? `✓ Critère ${s}% ATTEINT` : `✗ Critère ${s}% NON ATTEINT`, M + 7, y + 9);
+  doc.setTextColor(160, 175, 195); doc.setFontSize(8); doc.setFont('helvetica', 'normal');
+  doc.text(`Rendement brut : ${fmt(b.rendBrut||0,2)}% · Cash-flow : ${(b.cashflowNetMensuel||0)>=0?'+':''}${fmt(b.cashflowNetMensuel||0)} €/mois · TRI ${b.horizon||10}a : ${fmt((b.triResults&&b.triResults[b.horizon||10])||0,2)}%`, M + 7, y + 15.5);
+  doc.setTextColor(80,90,100); doc.setFontSize(7);
+  doc.text('Document généré par ImmoTrack Pro v2.0 — Usage personnel uniquement', W/2, y + 20, { align: 'center' });
+
+  doc.save('ImmoTrack_' + b.nom.replace(/[^a-zA-Z0-9]/g,'_') + '.pdf');
+  showToast('PDF exporté ✓');
+}
+
+// ═══════════════════════════════════════════════════════════
+// EXPORT PDF GLOBAL
+// ═══════════════════════════════════════════════════════════
+function exportAllPDF() {
+  if (biens.length === 0) { showToast('Aucun bien à exporter'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, M = 14;
+
+  // Cover
+  doc.setFillColor(8,10,15); doc.rect(0,0,W,297,'F');
+  doc.setFillColor(232,255,71); doc.rect(0,130,W,2,'F');
+  doc.setTextColor(232,255,71);
+  doc.setFontSize(28); doc.setFont('helvetica','bold');
+  doc.text('ImmoTrack', W/2, 100, {align:'center'});
+  doc.setTextColor(200,210,220);
+  doc.setFontSize(14); doc.setFont('helvetica','normal');
+  doc.text('Synthèse du portefeuille immobilier', W/2, 112, {align:'center'});
+  doc.setFontSize(9);
+  doc.text(`${biens.length} bien(s) · Exporté le ${new Date().toLocaleDateString('fr-FR')}`, W/2, 122, {align:'center'});
+  const cf = biens.reduce((s,b) => s+(b.cashflowNetMensuel||0),0);
+  const avgR = biens.reduce((s,b) => s+(b.rendBrut||0),0)/biens.length;
+  doc.setTextColor(232,255,71); doc.setFontSize(11);
+  doc.text(`Cash-flow global : ${cf>=0?'+':''}${fmt(cf)} €/mois`, W/2, 155, {align:'center'});
+  doc.text(`Rendement moyen : ${fmt(avgR,2)}%`, W/2, 167, {align:'center'});
+
+  biens.forEach(b => { doc.addPage(); exportPDFPage(doc, b, W, M); });
+  doc.save('ImmoTrack_Portefeuille_' + new Date().toLocaleDateString('fr-FR').replace(/\//g,'-') + '.pdf');
+  showToast('PDF portefeuille exporté ✓');
+}
+
+function exportPDFPage(doc, b, W, M) {
+  const s = seuil(b.type);
+  let y = 12;
+  doc.setFillColor(8,10,15); doc.rect(0,0,W,22,'F');
+  doc.setFillColor(232,255,71); doc.rect(0,0,3,22,'F');
+  doc.setTextColor(232,255,71); doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text(b.nom, M+4, 10);
+  doc.setTextColor(160,175,195); doc.setFontSize(7.5); doc.setFont('helvetica','normal');
+  doc.text(`${b.type} · ${b.loc||''} · ${b.date}`, M+4, 17);
+  y = 30;
+  const r2 = (l,v,c) => {
+    doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(80,90,105); doc.text(l,M+2,y);
+    doc.setFont('helvetica','bold');
+    if(c==='good') doc.setTextColor(40,160,80);
+    else if(c==='bad') doc.setTextColor(200,50,70);
+    else if(c==='warn') doc.setTextColor(180,130,20);
+    else doc.setTextColor(20,25,35);
+    doc.text(String(v),W-M,y,{align:'right'});
+    doc.setDrawColor(220,225,232); doc.line(M,y+1.5,W-M,y+1.5); y+=6.5;
+  };
+  r2('Prix de revient',fmt(b.prixRevient)+' €');
+  r2('Mensualité totale',fmt(b.mensualiteTotal)+' €/mois');
+  r2('Loyer effectif annuel',fmt(b.loyerEffectif||0)+' €');
+  r2('Rendement brut',fmt(b.rendBrut||0,2)+'%',(b.rendBrut||0)>=s?'good':'bad');
+  r2('Rendement net-net',fmt(b.rendNetNet||0,2)+'%');
+  r2('Cash-flow net mensuel',fmt(b.cashflowNetMensuel||0)+' €/mois',(b.cashflowNetMensuel||0)>=0?'good':'bad');
+  r2('TRI à '+(b.horizon||10)+' ans',fmt((b.triResults&&b.triResults[b.horizon||10])||0,2)+'%');
+  r2('Produit net revente ('+b.horizon+'a)',fmt(b.produitNetRevente||0)+' €',(b.produitNetRevente||0)>0?'good':'warn');
+}
+
+// ═══════════════════════════════════════════════════════════
+// EXPORT EXCEL
+// ═══════════════════════════════════════════════════════════
+function exportAllExcel() {
+  if (biens.length === 0) { showToast('Aucun bien à exporter'); return; }
+  const headers = [
+    'Nom','Type','Localisation','Surface (m²)','Date','URL',
+    'Prix FAI','Travaux','Frais notaire %','Prix de revient','Apport','Apport %','Capital emprunté',
+    'Taux %','Durée (ans)','Assurance/mois','Mensualité totale',
+    'Loyer mensuel','Vacance %','Loyer annuel effectif',
+    'Taxe foncière','Charges copro','PNO','Gestion %','Autres charges',
+    'Régime fiscal','TMI %','Impôt annuel',
+    'Rendement brut %','Rendement net %','Rendement net-net %',
+    'Cash-flow brut/mois','Cash-flow NET/mois',
+    'TRI 10a %','TRI 15a %','TRI 20a %','TRI 25a %',
+    'Horizon revente','Revalorisation %','Prix revente estimé','CRD','Plus-value brute','Impôt PV','Produit net revente',
+    'Notes'
+  ];
+
+  const rows = biens.map(b => [
+    b.nom, b.type, b.loc||'', b.surface||'', b.date, b.url||'',
+    b.prix||0, b.travaux||0, b.notaire||0, b.prixRevient||0, b.apport||0, +(b.apportPct||0).toFixed(2), b.capital||0,
+    b.taux||0, b.duree||0, b.assurance||0, +(b.mensualiteTotal||0).toFixed(2),
+    b.loyer||0, b.vacance||0, +(b.loyerEffectif||0).toFixed(2),
+    b.taxe||0, b.copro||0, b.pno||0, b.gestion||0, b.autres||0,
+    b.regime||'', b.tmi||0, +(b.impot||0).toFixed(2),
+    +(b.rendBrut||0).toFixed(2), +(b.rendNet||0).toFixed(2), +(b.rendNetNet||0).toFixed(2),
+    +(b.cashflowMensuel||0).toFixed(2), +(b.cashflowNetMensuel||0).toFixed(2),
+    +((b.triResults&&b.triResults[10])||0).toFixed(2),
+    +((b.triResults&&b.triResults[15])||0).toFixed(2),
+    +((b.triResults&&b.triResults[20])||0).toFixed(2),
+    +((b.triResults&&b.triResults[25])||0).toFixed(2),
+    b.horizon||10, b.revalorisation||2,
+    +(b.prxRevente||0).toFixed(2), +(b.crd||0).toFixed(2),
+    +(b.plusValueBrute||0).toFixed(2), +(b.impotPV||0).toFixed(2), +(b.produitNetRevente||0).toFixed(2),
+    b.notes||''
+  ]);
+
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  ws['!cols'] = headers.map(() => ({ wch: 18 }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Portefeuille');
+
+  // Second sheet: summary
+  const sum = [
+    ['SYNTHÈSE DU PORTEFEUILLE IMMOTRACK PRO'],
+    ['Date export', new Date().toLocaleDateString('fr-FR')],
+    ['Nombre de biens', biens.length],
+    ['Cash-flow global NET/mois', +(biens.reduce((s,b)=>s+(b.cashflowNetMensuel||0),0)).toFixed(2)],
+    ['Rendement brut moyen %', +(biens.reduce((s,b)=>s+(b.rendBrut||0),0)/biens.length).toFixed(2)],
+    ['Investissement total', +(biens.reduce((s,b)=>s+(b.prixRevient||0),0)).toFixed(0)],
+    ['Capital total emprunté', +(biens.reduce((s,b)=>s+(b.capital||0),0)).toFixed(0)],
+    ['Apport total', +(biens.reduce((s,b)=>s+(b.apport||0),0)).toFixed(0)],
+    ['Impôt total annuel estimé', +(biens.reduce((s,b)=>s+(b.impot||0),0)).toFixed(0)],
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(sum);
+  ws2['!cols'] = [{wch:30},{wch:20}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Synthèse');
+
+  XLSX.writeFile(wb, 'ImmoTrack_Portefeuille_' + new Date().toLocaleDateString('fr-FR').replace(/\//g,'-') + '.xlsx');
+  showToast('Excel exporté ✓');
+}
+
+// ═══════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+updateRevSlider();
+resetForm();
+renderDashboard();
+if (biens.length > 0) document.getElementById('dot-biens').classList.add('show');
+</script>
+</body>
+</html>
