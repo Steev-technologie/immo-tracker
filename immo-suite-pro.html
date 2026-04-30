@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ImmoSuite Pro">
+<title>ImmoSuite Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,wght@0,300;0,600;0,800;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN SYSTEM
+═══════════════════════════════════════════ */
+:root {
+  --bg:#080a0f;--s1:#0f1219;--s2:#161b26;--s3:#1e2535;
+  --border:#252d3d;--border2:#2e3a50;
+  --a1:#e8ff47;   /* jaune — tracker */
+  --a2:#47ffe8;   /* cyan  */
+  --a3:#ff8c47;   /* orange — visite */
+  --a4:#c847ff;
+  --text:#dce4f0;--muted:#5a6880;--muted2:#8896a8;
+  --good:#47e87a;--warn:#ffc147;--bad:#ff4767;
+  --r:13px;--fd:'Fraunces',serif;--fm:'DM Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--fm);min-height:100vh;overflow-x:hidden;overscroll-behavior:none}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(37,45,61,0.25) 1px,transparent 1px),linear-gradient(90deg,rgba(37,45,61,0.25) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+/* ── HEADER ── */
+.hdr{position:sticky;top:0;z-index:100;background:rgba(8,10,15,0.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0;display:flex;flex-direction:column}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;padding:10px 15px}
+.logo{font-family:var(--fd);font-size:1.1rem;font-weight:800;letter-spacing:-0.04em}
+.logo .t1{color:var(--a1)}
+.logo .t2{color:var(--a3)}
+.hdr-right{display:flex;gap:5px}
+
+/* MODULE SWITCHER */
+.mod-tabs{display:flex;border-top:1px solid var(--border)}
+.mod-tab{flex:1;padding:8px;text-align:center;font-size:0.68rem;font-family:var(--fm);letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;border:none;background:none;color:var(--muted);transition:all 0.2s;border-bottom:2px solid transparent;display:flex;align-items:center;justify-content:center;gap:5px}
+.mod-tab.active-tracker{color:var(--a1);border-bottom-color:var(--a1);background:rgba(232,255,71,0.04)}
+.mod-tab.active-visite{color:var(--a3);border-bottom-color:var(--a3);background:rgba(255,140,71,0.04)}
+
+/* ── NAV BOTTOM ── */
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:100;background:rgba(15,18,25,0.97);backdrop-filter:blur(16px);border-top:1px solid var(--border);display:flex;padding:6px 0 env(safe-area-inset-bottom,8px)}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--muted);font-size:0.56rem;font-family:var(--fm);letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;padding:5px 0;transition:color 0.2s;position:relative}
+.nb svg{width:18px;height:18px}
+.nb.active-t{color:var(--a1)}
+.nb.active-v{color:var(--a3)}
+.nb-dot{position:absolute;top:3px;right:calc(50% - 13px);width:5px;height:5px;background:var(--bad);border-radius:50%;display:none}
+.nb-dot.show{display:block}
+
+/* ── MODULES ── */
+.module{display:none}.module.active{display:block}
+.view{display:none;padding:14px 14px 100px;position:relative;z-index:1}
+.view.active{display:block}
+
+/* ── TYPOGRAPHY ── */
+.stitle{font-family:var(--fd);font-size:1.4rem;font-weight:800;letter-spacing:-0.03em;margin-bottom:16px;line-height:1.1}
+.stitle em.t{color:var(--a1);font-style:italic}
+.stitle em.v{color:var(--a3);font-style:italic}
+
+/* ── CARDS ── */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;position:relative;overflow:hidden}
+.card.tracker-accent::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(232,255,71,0.2),transparent)}
+.card.visite-accent::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,140,71,0.2),transparent)}
+.card-title{font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:12px;font-weight:600;display:flex;align-items:center;gap:6px}
+.card-title.t{color:var(--muted2)}
+.card-title.t::before{content:'';display:inline-block;width:3px;height:12px;background:var(--a1);border-radius:2px}
+.card-title.v{color:var(--a3)}
+.card-title.v::before{content:'';display:inline-block;width:3px;height:12px;background:var(--a3);border-radius:2px}
+.section-num{font-family:var(--fd);font-size:0.65rem;color:var(--muted);margin-left:auto;font-weight:300}
+
+/* ── FORM ── */
+.fg{margin-bottom:10px}
+label{display:block;font-size:0.68rem;color:var(--muted2);margin-bottom:4px;letter-spacing:0.05em;text-transform:uppercase}
+input[type=text],input[type=number],input[type=date],input[type=url],select,textarea{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--fm);font-size:0.88rem;padding:9px 11px;outline:none;transition:border-color 0.2s;-webkit-appearance:none;appearance:none}
+.module-tracker input:focus,.module-tracker select:focus,.module-tracker textarea:focus{border-color:var(--a1)}
+.module-visite input:focus,.module-visite select:focus,.module-visite textarea:focus{border-color:var(--a3)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a6880' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+select option{background:var(--s2)}
+textarea{min-height:60px;resize:vertical;font-size:0.82rem;line-height:1.5}
+.row{display:flex;gap:8px}.row .fg{flex:1}
+
+/* ── TABS (form) ── */
+.tabs{display:flex;gap:3px;margin-bottom:14px;background:var(--s2);padding:3px;border-radius:10px}
+.tbtn{flex:1;padding:8px 4px;background:none;border:none;color:var(--muted);font-family:var(--fm);font-size:0.72rem;border-radius:8px;cursor:pointer;transition:all 0.2s;font-weight:500}
+.tbtn.active{background:var(--a1);color:#080a0f;font-weight:600}
+
+/* ── RESULT GRID (tracker) ── */
+.rg-t{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ri{background:var(--s2);border-radius:9px;padding:11px;border:1px solid var(--border)}
+.ri.full{grid-column:1/-1}
+.ri.hl-t{border-color:var(--a1);background:rgba(232,255,71,0.05)}
+.ri.hl-v{border-color:var(--a3);background:rgba(255,140,71,0.05)}
+.rl{font-size:0.63rem;color:var(--muted2);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px}
+.rv{font-family:var(--fd);font-size:1.25rem;font-weight:700;line-height:1}
+.rv.good{color:var(--good)}.rv.warn{color:var(--warn)}.rv.bad{color:var(--bad)}
+.rv.at{color:var(--a1)}.rv.av{color:var(--a3)}.rv.sm{font-size:1rem}
+
+/* ── RADIO / CHECK (visite) ── */
+.rg-v{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ritem{display:flex;align-items:center;gap:5px;cursor:pointer;padding:6px 10px;background:var(--s2);border:1px solid var(--border);border-radius:7px;transition:all 0.2s;font-size:0.78rem;user-select:none}
+.ritem.selected-good{background:rgba(71,232,122,0.1);border-color:var(--good);color:var(--good)}
+.ritem.selected-warn{background:rgba(255,193,71,0.1);border-color:var(--warn);color:var(--warn)}
+.ritem.selected-bad{background:rgba(255,71,103,0.1);border-color:var(--bad);color:var(--bad)}
+.ritem.selected{background:rgba(255,140,71,0.12);border-color:var(--a3);color:var(--a3)}
+.cg{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.citem{display:flex;align-items:center;gap:5px;cursor:pointer;padding:6px 10px;background:var(--s2);border:1px solid var(--border);border-radius:7px;transition:all 0.2s;font-size:0.78rem;user-select:none}
+.citem.checked{background:rgba(255,140,71,0.12);border-color:var(--a3);color:var(--a3)}
+.cbox{width:14px;height:14px;border:1.5px solid var(--muted);border-radius:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s}
+.citem.checked .cbox{border-color:var(--a3);background:var(--a3)}
+.citem.checked .cbox::after{content:'✓';font-size:9px;color:#080a0f;font-weight:700}
+
+/* ── DPE ── */
+.dpe-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.dpe-btn{padding:8px 4px;text-align:center;border-radius:6px;border:1px solid var(--border);cursor:pointer;font-family:var(--fd);font-weight:700;font-size:0.82rem;transition:all 0.2s;background:var(--s2);color:var(--muted2)}
+.dpe-btn.active[data-dpe="A"]{background:rgba(0,180,80,0.2);color:#00cc55;border-color:#00cc55}
+.dpe-btn.active[data-dpe="B"]{background:rgba(80,200,80,0.2);color:#50c850;border-color:#50c850}
+.dpe-btn.active[data-dpe="C"]{background:rgba(160,220,40,0.2);color:#a0dc28;border-color:#a0dc28}
+.dpe-btn.active[data-dpe="D"]{background:rgba(220,200,0,0.2);color:#dcc800;border-color:#dcc800}
+.dpe-btn.active[data-dpe="E"]{background:rgba(240,140,0,0.2);color:#f08c00;border-color:#f08c00}
+.dpe-btn.active[data-dpe="F"]{background:rgba(240,80,0,0.2);color:#f05000;border-color:#f05000}
+.dpe-btn.active[data-dpe="G"]{background:rgba(200,0,0,0.2);color:#cc0000;border-color:#cc0000}
+
+/* ── BUDGET CHIPS ── */
+.budget-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.budget-btn{padding:9px;text-align:center;border-radius:8px;border:1px solid var(--border);cursor:pointer;font-size:0.76rem;transition:all 0.2s;background:var(--s2);color:var(--muted2);line-height:1.3}
+.budget-btn.active{background:rgba(255,140,71,0.12);border-color:var(--a3);color:var(--a3)}
+.budget-val{font-family:var(--fd);font-size:1rem;font-weight:700;display:block}
+
+/* ── RENTA BOX (visite) ── */
+.renta-box{background:var(--s2);border-radius:10px;padding:14px;border:1px solid var(--border);margin-top:10px}
+.renta-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.8rem}
+.renta-row:last-child{border-bottom:none}
+.renta-val{font-family:var(--fd);font-weight:700;font-size:1rem}
+.renta-val.good{color:var(--good)}.renta-val.bad{color:var(--bad)}.renta-val.warn{color:var(--warn)}.renta-val.accent{color:var(--a3)}
+
+/* ── DÉCISION ── */
+.decision-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.dec-btn{padding:14px 6px;text-align:center;border-radius:10px;border:2px solid var(--border);cursor:pointer;transition:all 0.2s;background:var(--s2)}
+.dec-btn .dec-icon{font-size:1.4rem;display:block;margin-bottom:4px}
+.dec-btn .dec-label{font-size:0.68rem;font-weight:600;letter-spacing:0.04em;color:var(--muted2)}
+.dec-btn.go{border-color:var(--good);background:rgba(71,232,122,0.08)}.dec-btn.go .dec-label{color:var(--good)}
+.dec-btn.cond{border-color:var(--warn);background:rgba(255,193,71,0.08)}.dec-btn.cond .dec-label{color:var(--warn)}
+.dec-btn.nogo{border-color:var(--bad);background:rgba(255,71,103,0.08)}.dec-btn.nogo .dec-label{color:var(--bad)}
+
+/* ── PROP CARDS ── */
+.pc{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:9px;cursor:pointer;transition:border-color 0.2s;position:relative;overflow:hidden}
+.pc:active{background:var(--s2)}
+.pc.tracker:active{border-color:var(--a1)}
+.pc.visite:active{border-color:var(--a3)}
+.pc-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px}
+.pc-name{font-family:var(--fd);font-size:0.95rem;font-weight:700;flex:1;margin-right:8px;line-height:1.2}
+.badge{font-size:0.6rem;padding:3px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:0.06em;white-space:nowrap}
+.badge-r{background:rgba(71,255,232,0.12);color:var(--a2)}
+.badge-p{background:rgba(255,140,71,0.12);color:var(--a3)}
+.badge-go{background:rgba(71,232,122,0.15);color:var(--good)}
+.badge-cond{background:rgba(255,193,71,0.15);color:var(--warn)}
+.badge-nogo{background:rgba(255,71,103,0.15);color:var(--bad)}
+.badge-none{background:var(--s3);color:var(--muted)}
+.pc-metrics{display:grid;gap:6px}
+.pc-metrics.g4{grid-template-columns:repeat(4,1fr)}
+.pc-metrics.g3{grid-template-columns:repeat(3,1fr)}
+.pc-m .rl{font-size:0.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px}
+.pc-m .rv-s{font-family:var(--fd);font-size:0.88rem;font-weight:700}
+.pc-meta{font-size:0.68rem;color:var(--muted);margin-top:7px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+/* ── FILTER BAR ── */
+.sfbar{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+.sfbar::-webkit-scrollbar{display:none}
+.filter-chip{padding:5px 11px;border-radius:20px;font-size:0.7rem;background:var(--s2);border:1px solid var(--border);cursor:pointer;transition:all 0.2s;white-space:nowrap;color:var(--muted2)}
+.filter-chip.active-t{background:rgba(232,255,71,0.12);border-color:var(--a1);color:var(--a1)}
+.filter-chip.active-v{background:rgba(255,140,71,0.12);border-color:var(--a3);color:var(--a3)}
+
+/* ── COMPARE ── */
+.cmp-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cmp-tbl table{width:100%;border-collapse:collapse;font-size:0.76rem;min-width:280px}
+.cmp-tbl th{background:var(--s2);padding:8px 10px;text-align:left;font-family:var(--fd);font-size:0.72rem;font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap}
+.cmp-tbl td{padding:7px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+.cmp-tbl tr:last-child td{border-bottom:none}
+.cmp-tbl .best{color:var(--a1);font-weight:700}
+.cmp-sel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.cmp-chip{padding:5px 10px;border-radius:20px;font-size:0.7rem;background:var(--s2);border:1px solid var(--border);cursor:pointer;transition:all 0.2s}
+.cmp-chip.sel{background:rgba(232,255,71,0.12);border-color:var(--a1);color:var(--a1)}
+
+/* ── DASHBOARD ── */
+.ds-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.stat{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:13px}
+.stat-l{font-size:0.63rem;color:var(--muted2);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px}
+.stat-v{font-family:var(--fd);font-size:1.5rem;font-weight:800;line-height:1}
+.score-bar{height:6px;background:var(--s3);border-radius:3px;overflow:hidden;margin-top:4px}
+.score-fill{height:100%;border-radius:3px;transition:width 0.6s}
+
+/* ── REVENTE SLIDER ── */
+.rev-slider{display:flex;align-items:center;gap:10px;margin:8px 0}
+.rev-slider input[type=range]{flex:1;-webkit-appearance:none;height:4px;background:var(--s3);border-radius:2px;outline:none;border:none;padding:0}
+.rev-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--a1);cursor:pointer}
+.rev-val{font-family:var(--fd);font-weight:700;color:var(--a1);min-width:40px;text-align:right;font-size:0.9rem}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;border-radius:9px;border:none;font-family:var(--fm);font-size:0.82rem;font-weight:500;cursor:pointer;transition:all 0.15s;width:100%;margin-top:7px}
+.btn:active{transform:scale(0.97)}
+.btn-t{background:var(--a1);color:#080a0f;font-weight:700}
+.btn-v{background:var(--a3);color:#080a0f;font-weight:700}
+.btn-s{background:var(--s2);color:var(--text);border:1px solid var(--border)}
+.btn-d{background:rgba(255,71,103,0.12);color:var(--bad);border:1px solid rgba(255,71,103,0.25)}
+.btn-c{background:rgba(71,255,232,0.1);color:var(--a2);border:1px solid rgba(71,255,232,0.2)}
+.btn-sm{padding:6px 11px;font-size:0.72rem;width:auto;margin-top:0}
+.btn-row{display:flex;gap:6px;margin-top:6px}.btn-row .btn{margin-top:0}
+
+/* ── ALERTS ── */
+.alert{padding:9px 12px;border-radius:8px;font-size:0.78rem;margin-bottom:10px;border-left:2px solid}
+.alert-good{background:rgba(71,232,122,0.07);border-color:var(--good);color:var(--good)}
+.alert-warn{background:rgba(255,193,71,0.07);border-color:var(--warn);color:var(--warn)}
+.alert-bad{background:rgba(255,71,103,0.07);border-color:var(--bad);color:var(--bad)}
+.alert-info{background:rgba(71,255,232,0.07);border-color:var(--a2);color:var(--a2)}
+
+/* ── MODAL ── */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:200;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity 0.25s}
+.mo.open{opacity:1;pointer-events:all}
+.mo-box{background:var(--s1);border-radius:20px 20px 0 0;width:100%;max-height:92vh;overflow-y:auto;padding:18px 15px env(safe-area-inset-bottom,18px);transform:translateY(24px);transition:transform 0.3s;border-top:1px solid var(--border2)}
+.mo.open .mo-box{transform:translateY(0)}
+.mo-handle{width:32px;height:3px;background:var(--border2);border-radius:2px;margin:0 auto 15px}
+.mo-title{font-family:var(--fd);font-size:1.1rem;font-weight:700;margin-bottom:14px}
+
+/* ── SETTINGS ── */
+.settings-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.settings-row:last-child{border-bottom:none}
+.settings-label{font-size:0.82rem}
+.settings-sub{font-size:0.7rem;color:var(--muted);margin-top:2px}
+.settings-row input{width:90px;text-align:right;padding:6px 9px;font-size:0.82rem}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:72px;left:50%;transform:translateX(-50%) translateY(-8px);padding:9px 18px;border-radius:20px;font-size:0.78rem;font-weight:600;z-index:300;opacity:0;transition:all 0.25s;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.t-toast{background:var(--a1);color:#080a0f}
+.toast.v-toast{background:var(--a3);color:#080a0f}
+
+/* ── MISC ── */
+.divider{height:1px;background:var(--border);margin:12px 0}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty-icon{font-size:2.5rem;margin-bottom:10px;opacity:0.5}
+a{color:var(--a2);text-decoration:none}
+.hint{font-size:0.7rem;color:var(--muted);margin-top:4px;font-style:italic}
+.version-tag{font-size:0.6rem;background:var(--s3);border:1px solid var(--border2);color:var(--muted2);padding:2px 7px;border-radius:20px;letter-spacing:0.08em}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     HEADER
+═══════════════════════════════════════════ -->
+<div class="hdr">
+  <div class="hdr-top">
+    <div class="logo"><span class="t1">Immo</span><span class="t2">Suite</span> Pro</div>
+    <div class="hdr-right">
+      <span class="version-tag">v1.0</span>
+      <button class="btn btn-s btn-sm" onclick="openSettings()">⚙</button>
+      <button class="btn btn-s btn-sm" id="hdr-export-btn" onclick="headerExport()">↓</button>
+    </div>
+  </div>
+  <div class="mod-tabs">
+    <button class="mod-tab active-tracker" id="mod-tracker" onclick="switchModule('tracker',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Tracker rentabilité
+    </button>
+    <button class="mod-tab" id="mod-visite" onclick="switchModule('visite',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Fiches visite
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MODULE TRACKER
+═══════════════════════════════════════════ -->
+<div class="module module-tracker active" id="module-tracker">
+
+  <!-- VIEW: DASHBOARD -->
+  <div id="t-view-dashboard" class="view active">
+    <div class="stitle">Tableau de <em class="t">bord</em></div>
+    <div class="ds-grid" id="dash-stats"></div>
+    <div class="card tracker-accent">
+      <div class="card-title t">Cash-flow net mensuel</div>
+      <div id="dash-cashflow"></div>
+    </div>
+    <div class="card tracker-accent">
+      <div class="card-title t">Rendement brut — distribution</div>
+      <div id="dash-chart"></div>
+    </div>
+    <div class="card-title t" style="margin-top:14px;padding-left:2px">Derniers biens</div>
+    <div id="dash-recent"></div>
+  </div>
+
+  <!-- VIEW: NOUVEAU BIEN -->
+  <div id="t-view-new" class="view">
+    <div class="stitle" id="form-title">Nouveau <em class="t">projet</em></div>
+    <input type="hidden" id="f-editid">
+    <div class="tabs">
+      <button class="tbtn active" onclick="setType('residentiel',this)">🏠 Résidentiel</button>
+      <button class="tbtn" onclick="setType('professionnel',this)">🏢 Professionnel</button>
+    </div>
+    <div class="card tracker-accent">
+      <div class="card-title t">Identification</div>
+      <div class="fg"><label>Nom / Référence *</label><input type="text" id="f-nom" placeholder="Ex: T3 Toulouse Capitole"></div>
+      <div class="fg"><label>Lien annonce</label><input type="url" id="f-url" placeholder="https://..."></div>
+      <div class="row">
+        <div class="fg"><label>Localisation</label><input type="text" id="f-loc" placeholder="Ville"></div>
+        <div class="fg"><label>Surface (m²)</label><input type="number" id="f-surface" placeholder="65"></div>
+      </div>
+      <div class="fg"><label>Notes</label><textarea id="f-notes" placeholder="Observations..."></textarea></div>
+    </div>
+    <div class="card tracker-accent">
+      <div class="card-title t">Acquisition</div>
+      <div class="row">
+        <div class="fg"><label>Prix FAI (€) *</label><input type="number" id="f-prix" placeholder="180000" oninput="autoCalcT()"></div>
+        <div class="fg"><label>Travaux (€)</label><input type="number" id="f-travaux" placeholder="0" oninput="autoCalcT()"></div>
+      </div>
+      <div class="row">
+        <div class="fg"><label>Frais notaire (%)</label><input type="number" id="f-notaire" value="8" oninput="autoCalcT()"></div>
+        <div class="fg"><label>Apport (€)</label><input type="number" id="f-apport" placeholder="18000" oninput="autoCalcT()"></div>
+      </div>
+    </div>
+    <div class="card tracker-accent">
+      <div class="card-title t">Financement</div>
+      <div class="row">
+        <div class="fg"><label>Taux crédit (%)</label><input type="number" id="f-taux" value="3.8" step="0.1" oninput="autoCalcT()"></div>
+        <div class="fg"><label>Durée (ans)</label>
+          <select id="f-duree" onchange="autoCalcT()">
+            <option value="10">10 ans</option><option value="15">15 ans</option>
+            <option value="20" selected>20 ans</option><option value="25">25 ans</option>
+          </select>
+        </div>
+      </div>
+      <div class="fg"><label>Assurance emprunteur (€/mois)</label><input type="number" id="f-assurance" value="0" oninput="autoCalcT()"></div>
+    </div>
+    <div class="card tracker-accent">
+      <div class="card-title t">Revenus locatifs</div>
+      <div class="row">
+        <div class="fg"><label>Loyer mensuel HC (€) *</label><input type="number" id="f-loyer" placeholder="750" oninput="autoCalcT()"></div>
+        <div class="fg"><label>Vacance locative (%)</label><input type="number" id="f-vacance" value="8.3" step="0.1" oninput="autoCalcT()"></div>
+      </div>
+    </div>
+    <div class="card tracker-accent">
+      <div class="card-title t">Charges annuelles</div>
+      <div class="row">
+        <div class="fg"><label>Taxe foncière (€)</label><input type="number" id="f-taxe" placeholder="800" oninput="autoCalcT()"></div>
+        <div class="fg"><label>Charges copro (€)</label><input type="number" id="f-copro" placeholder="600" oninput="autoCalcT()"></div>
+      </div>
+      <div class="row">
+        <div class="fg"><label>Assurance PNO (€/an)</label><input type="number" id="f-pno" placeholder="150" oninput="autoCalcT()"></div>
+        <div class="fg"><label>Gestion agence (%)</label><input type="number" id="f-gestion" value="0" oninput="autoCalcT()"></div>
+      </div>
+      <div class="fg"><label>Autres charges (€/an)</label><input type="number" id="f-autres" value="0" oninput="autoCalcT()"></div>
+    </div>
+    <div class="card tracker-accent">
+      <div class="card-title t">Fiscalité</div>
+      <div class="row">
+        <div class="fg"><label>Régime fiscal</label>
+          <select id="f-regime" onchange="autoCalcT()">
+            <option value="nu">Location nue</option>
+            <option value="lmnp_micro">LMNP Micro-BIC</option>
+            <option value="lmnp_reel">LMNP Réel</option>
+            <option value="pro_tva">Local pro TVA</option>
+            <option value="pro_notva">Local pro sans TVA</option>
+          </select>
+        </div>
+        <div class="fg"><label>TMI (%)</label>
+          <select id="f-tmi">
+            <option value="0">0%</option><option value="11">11%</option>
+            <option value="30" selected>30%</option><option value="41">41%</option><option value="45">45%</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="card tracker-accent">
+      <div class="card-title t">Simulation revente & TRI</div>
+      <div class="fg"><label>Revalorisation annuelle (%)</label>
+        <div class="rev-slider">
+          <input type="range" id="f-rev" min="-2" max="8" step="0.5" value="2" oninput="updateRevSlider();autoCalcT()">
+          <span class="rev-val" id="rev-val">+2%</span>
+        </div>
+      </div>
+      <div class="fg"><label>Horizon de revente</label>
+        <div class="tabs" style="margin-bottom:0">
+          <button class="tbtn active" id="h10" onclick="setHorizon(10,this)">10a</button>
+          <button class="tbtn" id="h15" onclick="setHorizon(15,this)">15a</button>
+          <button class="tbtn" id="h20" onclick="setHorizon(20,this)">20a</button>
+          <button class="tbtn" id="h25" onclick="setHorizon(25,this)">25a</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="t-results-card" style="border-color:var(--a1);display:none">
+      <div class="card-title t">Résultats <span style="color:var(--a1)">●</span> temps réel</div>
+      <div id="t-results-content"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-t" onclick="saveBien()" style="flex:2">💾 Enregistrer</button>
+      <button class="btn btn-s" onclick="resetFormT()" style="flex:1">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- VIEW: HISTORIQUE TRACKER -->
+  <div id="t-view-biens" class="view">
+    <div class="stitle">His<em class="t">torique</em></div>
+    <div class="sfbar" id="t-filter-bar">
+      <div class="filter-chip active-t" onclick="setFilterT('all',this)">Tous</div>
+      <div class="filter-chip" onclick="setFilterT('residentiel',this)">Résidentiel</div>
+      <div class="filter-chip" onclick="setFilterT('professionnel',this)">Professionnel</div>
+      <div class="filter-chip" onclick="setSortT('rendBrut',this)">↓ Rendement</div>
+      <div class="filter-chip" onclick="setSortT('cashflowNetMensuel',this)">↓ Cash-flow</div>
+      <div class="filter-chip" onclick="setSortT('prixRevient',this)">↓ Prix</div>
+    </div>
+    <div id="t-biens-list"></div>
+  </div>
+
+  <!-- VIEW: COMPARAISON -->
+  <div id="t-view-compare" class="view">
+    <div class="stitle">Com<em class="t">paraison</em></div>
+    <div class="card tracker-accent">
+      <div class="card-title t">Sélectionner les biens</div>
+      <div class="cmp-sel" id="cmp-sel"></div>
+      <button class="btn btn-t btn-sm" onclick="buildComparison()">Comparer →</button>
+    </div>
+    <div id="cmp-result"></div>
+  </div>
+
+</div><!-- end module-tracker -->
+
+<!-- ═══════════════════════════════════════════
+     MODULE VISITE
+═══════════════════════════════════════════ -->
+<div class="module module-visite" id="module-visite">
+
+  <!-- VIEW: NOUVELLE FICHE -->
+  <div id="v-view-form" class="view active">
+    <div class="stitle">Fiche <em class="v">visite</em></div>
+
+    <div class="card visite-accent">
+      <div class="card-title v">Informations générales<span class="section-num">01</span></div>
+      <div class="fg"><label>Adresse</label><input type="text" id="v-adresse" placeholder="15 rue des Mimosas, 33000 Bordeaux"></div>
+      <div class="row">
+        <div class="fg"><label>Prix affiché (€)</label><input type="number" id="v-prix" placeholder="250000" oninput="autoCalcV()"></div>
+        <div class="fg"><label>Date visite</label><input type="date" id="v-date"></div>
+      </div>
+      <div class="row">
+        <div class="fg"><label>Surface hab. (m²)</label><input type="number" id="v-surface" placeholder="120" oninput="autoCalcV()"></div>
+        <div class="fg"><label>Terrain (m²)</label><input type="number" id="v-terrain" placeholder="500"></div>
+      </div>
+      <div class="row">
+        <div class="fg"><label>Nb pièces</label><input type="number" id="v-pieces" placeholder="5"></div>
+        <div class="fg"><label>Lien annonce</label><input type="url" id="v-url" placeholder="https://..."></div>
+      </div>
+      <div class="fg"><label>DPE affiché</label>
+        <div class="dpe-grid">
+          <div class="dpe-btn" data-dpe="A" onclick="selectDPE('A',this)">A</div>
+          <div class="dpe-btn" data-dpe="B" onclick="selectDPE('B',this)">B</div>
+          <div class="dpe-btn" data-dpe="C" onclick="selectDPE('C',this)">C</div>
+          <div class="dpe-btn" data-dpe="D" onclick="selectDPE('D',this)">D</div>
+          <div class="dpe-btn" data-dpe="E" onclick="selectDPE('E',this)">E</div>
+          <div class="dpe-btn" data-dpe="F" onclick="selectDPE('F',this)">F</div>
+          <div class="dpe-btn" data-dpe="G" onclick="selectDPE('G',this)">G</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card visite-accent">
+      <div class="card-title v">Urbanisme / Potentiel<span class="section-num">02</span></div>
+      <div class="fg"><label>Zonage PLU</label>
+        <div class="rg-v">
+          <div class="ritem selected" onclick="selR(this,'plu')">U — Urbain</div>
+          <div class="ritem selected" onclick="selR(this,'plu')">AU</div>
+          <div class="ritem selected" onclick="selR(this,'plu')">N — Naturel</div>
+          <div class="ritem selected" onclick="selR(this,'plu')">Autre</div>
+        </div>
+      </div>
+      <div class="fg"><label>Terrain divisible ?</label>
+        <div class="rg-v">
+          <div class="ritem selected-good" onclick="selR(this,'divisible')">✓ Oui</div>
+          <div class="ritem selected-bad" onclick="selR(this,'divisible')">✗ Non</div>
+          <div class="ritem selected-warn" onclick="selR(this,'divisible')">⚠ À vérifier</div>
+        </div>
+      </div>
+      <div class="fg"><label>Possibilité 2 logements</label>
+        <div class="rg-v">
+          <div class="ritem selected-good" onclick="selR(this,'2log')">✓ Oui</div>
+          <div class="ritem selected-bad" onclick="selR(this,'2log')">✗ Non</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="fg"><label>Emprise restante</label>
+          <div class="rg-v"><div class="ritem selected-good" onclick="selR(this,'emprise')">✓ Oui</div><div class="ritem selected-bad" onclick="selR(this,'emprise')">✗ Non</div></div>
+        </div>
+        <div class="fg"><label>Servitudes</label>
+          <div class="rg-v"><div class="ritem selected-bad" onclick="selR(this,'servitude')">⚠ Oui</div><div class="ritem selected-good" onclick="selR(this,'servitude')">✓ Non</div></div>
+        </div>
+      </div>
+      <div class="fg"><label>Conclusion urbanisme</label>
+        <div class="rg-v">
+          <div class="ritem selected-good" onclick="selR(this,'urba-concl')">🟢 Fort</div>
+          <div class="ritem selected-warn" onclick="selR(this,'urba-concl')">🟡 Limité</div>
+          <div class="ritem selected-bad" onclick="selR(this,'urba-concl')">🔴 Bloquant</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card visite-accent">
+      <div class="card-title v">Structure / Gros œuvre<span class="section-num">03</span></div>
+      <div class="fg"><label>Façade — fissures</label>
+        <div class="rg-v">
+          <div class="ritem selected-good" onclick="selR(this,'facade')">✓ Aucune</div>
+          <div class="ritem selected-warn" onclick="selR(this,'facade')">⚠ Légères</div>
+          <div class="ritem selected-bad" onclick="selR(this,'facade')">❌ Importantes</div>
+        </div>
+      </div>
+      <div class="fg"><label>Toiture</label>
+        <div class="rg-v">
+          <div class="ritem selected-good" onclick="selR(this,'toiture')">✓ Bon</div>
+          <div class="ritem selected-warn" onclick="selR(this,'toiture')">⚠ Moyen</div>
+          <div class="ritem selected-bad" onclick="selR(this,'toiture')">❌ Mauvais</div>
+        </div>
+      </div>
+      <div class="fg"><label>Charpente</label>
+        <div class="rg-v">
+          <div class="ritem selected-good" onclick="selR(this,'charpente')">✓ Bon</div>
+          <div class="ritem selected-warn" onclick="selR(this,'charpente')">⚠ Moyen</div>
+          <div class="ritem selected-bad" onclick="selR(this,'charpente')">❌ Mauvais</div>
+        </div>
+      </div>
+      <div class="fg"><label>Planchers</label>
+        <div class="rg-v">
+          <div class="ritem selected-good" onclick="selR(this,'planchers')">✓ Pas de déformation</div>
+          <div class="ritem selected-bad" onclick="selR(this,'planchers')">❌ Déformation</div>
+        </div>
+      </div>
+      <div class="fg"><label>Budget gros œuvre</label>
+        <div class="budget-grid" id="go-budget">
+          <div class="budget-btn" onclick="selBudget(this,'go-budget',0)"><span class="budget-val">0 €</span>RAS</div>
+          <div class="budget-btn" onclick="selBudget(this,'go-budget',10000)"><span class="budget-val">10k€</span>Léger</div>
+          <div class="budget-btn" onclick="selBudget(this,'go-budget',20000)"><span class="budget-val">20k€+</span>Moyen</div>
+          <div class="budget-btn" onclick="selBudget(this,'go-budget',40000)"><span class="budget-val">40k€+</span>Lourd</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card visite-accent">
+      <div class="card-title v">Assainissement<span class="section-num">04</span></div>
+      <div class="row">
+        <div class="fg"><label>Type</label>
+          <div class="rg-v">
+            <div class="ritem selected-good" onclick="selR(this,'assaini-type')">✓ Tout-à-l'égout</div>
+            <div class="ritem selected-warn" onclick="selR(this,'assaini-type')">⚠ Fosse septique</div>
+          </div>
+        </div>
+        <div class="fg"><label>Conforme ?</label>
+          <div class="rg-v">
+            <div class="ritem selected-good" onclick="selR(this,'assaini-conf');updAssaini(this)">✓ Oui</div>
+            <div class="ritem selected-bad" onclick="selR(this,'assaini-conf');updAssaini(this)">❌ Non</div>
+            <div class="ritem selected-warn" onclick="selR(this,'assaini-conf');updAssaini(this)">⚠ Inconnu</div>
+          </div>
+        </div>
+      </div>
+      <div id="assaini-alert" class="alert alert-warn" style="display:none">⚠️ Prévoir 10 000 à 15 000 € de mise en conformité</div>
+    </div>
+
+    <div class="card visite-accent">
+      <div class="card-title v">Réseaux<span class="section-num">05</span></div>
+      <div class="fg"><label>Électricité</label>
+        <div class="rg-v">
+          <div class="ritem selected-good" onclick="selR(this,'elec')">✓ Conforme</div>
+          <div class="ritem selected-warn" onclick="selR(this,'elec')">⚠ Partiel</div>
+          <div class="ritem selected-bad" onclick="selR(this,'elec')">❌ À refaire</div>
+        </div>
+      </div>
+      <div class="fg"><label>Plomberie</label>
+        <div class="rg-v">
+          <div class="ritem selected-good" onclick="selR(this,'plomberie')">✓ OK</div>
+          <div class="ritem selected-warn" onclick="selR(this,'plomberie')">⚠ Moyen</div>
+          <div class="ritem selected-bad" onclick="selR(this,'plomberie')">❌ À refaire</div>
+        </div>
+      </div>
+      <div class="fg"><label>Chauffage</label>
+        <div class="rg-v">
+          <div class="ritem selected-good" onclick="selR(this,'chauffage')">✓ Fonctionnel</div>
+          <div class="ritem selected-warn" onclick="selR(this,'chauffage')">⚠ Obsolète</div>
+          <div class="ritem selected-bad" onclick="selR(this,'chauffage')">❌ À créer</div>
+        </div>
+      </div>
+      <div class="fg"><label>Budget réseaux</label>
+        <div class="budget-grid" id="reseaux-budget">
+          <div class="budget-btn" onclick="selBudget(this,'reseaux-budget',0)"><span class="budget-val">RAS</span>OK</div>
+          <div class="budget-btn" onclick="selBudget(this,'reseaux-budget',10000)"><span class="budget-val">10k€</span>Minimal</div>
+          <div class="budget-btn" onclick="selBudget(this,'reseaux-budget',20000)"><span class="budget-val">20k€</span>Moyen</div>
+          <div class="budget-btn" onclick="selBudget(this,'reseaux-budget',30000)"><span class="budget-val">30k€+</span>Lourd</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card visite-accent">
+      <div class="card-title v">Isolation / Performance<span class="section-num">06</span></div>
+      <div class="row">
+        <div class="fg"><label>Menuiseries</label>
+          <div class="rg-v">
+            <div class="ritem selected-good" onclick="selR(this,'menuiserie')">✓ Double</div>
+            <div class="ritem selected-bad" onclick="selR(this,'menuiserie')">❌ Simple</div>
+          </div>
+        </div>
+        <div class="fg"><label>Isolation murs</label>
+          <div class="rg-v">
+            <div class="ritem selected-good" onclick="selR(this,'iso-murs')">✓ Oui</div>
+            <div class="ritem selected-bad" onclick="selR(this,'iso-murs')">❌ Non</div>
+          </div>
+        </div>
+      </div>
+      <div class="fg"><label>Travaux obligatoires</label>
+        <div class="cg">
+          <div class="citem" onclick="togCheck(this)"><div class="cbox"></div>Isolation</div>
+          <div class="citem" onclick="togCheck(this)"><div class="cbox"></div>Chauffage</div>
+          <div class="citem" onclick="togCheck(this)"><div class="cbox"></div>Ventilation</div>
+          <div class="citem" onclick="togCheck(this)"><div class="cbox"></div>Fenêtres</div>
+        </div>
+      </div>
+      <div class="hint">Référence : 400 à 600 €/m² pour rénovation thermique</div>
+    </div>
+
+    <div class="card visite-accent">
+      <div class="card-title v">Aménagement / Optimisation<span class="section-num">07</span></div>
+      <div class="row">
+        <div class="fg"><label>2 entrées possibles</label>
+          <div class="rg-v"><div class="ritem selected-good" onclick="selR(this,'entrees')">✓ Oui</div><div class="ritem selected-bad" onclick="selR(this,'entrees')">✗ Non</div></div>
+        </div>
+        <div class="fg"><label>Garage transformable</label>
+          <div class="rg-v"><div class="ritem selected-good" onclick="selR(this,'garage')">✓ Oui</div><div class="ritem selected-bad" onclick="selR(this,'garage')">✗ Non</div></div>
+        </div>
+      </div>
+      <div class="fg"><label>Redistribution</label>
+        <div class="rg-v">
+          <div class="ritem selected-good" onclick="selR(this,'redistrib')">✓ Facile</div>
+          <div class="ritem selected-warn" onclick="selR(this,'redistrib')">⚠ Complexe</div>
+          <div class="ritem selected-bad" onclick="selR(this,'redistrib')">✗ Non</div>
+        </div>
+      </div>
+      <div class="fg"><label>Stratégie</label>
+        <div class="rg-v">
+          <div class="ritem selected" onclick="selR(this,'strategie')">📋 Location simple</div>
+          <div class="ritem selected" onclick="selR(this,'strategie')">✂️ Division 2 lots</div>
+          <div class="ritem selected" onclick="selR(this,'strategie')">🔨 Revente après trav.</div>
+          <div class="ritem selected" onclick="selR(this,'strategie')">🏡 Mixte</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card visite-accent">
+      <div class="card-title v">Estimation travaux rapide<span class="section-num">08</span></div>
+      <div class="fg"><label>Surface à rénover (m²)</label><input type="number" id="v-surf-trav" placeholder="120" oninput="autoCalcV()"></div>
+      <div class="fg"><label>Niveau de rénovation</label>
+        <div class="budget-grid" id="trav-niveau">
+          <div class="budget-btn" onclick="selBudget(this,'trav-niveau',400);autoCalcV()"><span class="budget-val">400€/m²</span>Léger</div>
+          <div class="budget-btn" onclick="selBudget(this,'trav-niveau',600);autoCalcV()"><span class="budget-val">600€/m²</span>Moyen</div>
+          <div class="budget-btn" onclick="selBudget(this,'trav-niveau',800);autoCalcV()"><span class="budget-val">800€/m²</span>Lourd</div>
+          <div class="budget-btn" onclick="selBudget(this,'trav-niveau',1000);autoCalcV()"><span class="budget-val">1000€/m²</span>Très lourd</div>
+        </div>
+      </div>
+      <div id="trav-result" class="renta-box" style="display:none">
+        <div class="renta-row"><span style="color:var(--muted2)">Total travaux estimé</span><span class="renta-val accent" id="trav-total">—</span></div>
+      </div>
+    </div>
+
+    <div class="card visite-accent">
+      <div class="card-title v">Estimation locative<span class="section-num">09</span></div>
+      <div class="row">
+        <div class="fg"><label>Loyer mensuel (€)</label><input type="number" id="v-loyer" placeholder="900" oninput="autoCalcV()"></div>
+        <div class="fg"><label>Loyer annuel</label><input type="number" id="v-loyer-an" readonly style="color:var(--a3)"></div>
+      </div>
+    </div>
+
+    <div class="card visite-accent" style="border-color:var(--a3)">
+      <div class="card-title v">Calcul rentabilité<span class="section-num">10</span></div>
+      <div class="fg"><label>Objectif rentabilité brute</label>
+        <div class="rg-v">
+          <div class="ritem selected-warn" onclick="selR(this,'obj-renta');autoCalcV()">7%</div>
+          <div class="ritem selected" onclick="selR(this,'obj-renta');autoCalcV()">8%</div>
+          <div class="ritem selected" onclick="selR(this,'obj-renta');autoCalcV()">9%</div>
+          <div class="ritem selected" onclick="selR(this,'obj-renta');autoCalcV()">10%</div>
+          <div class="ritem selected" onclick="selR(this,'obj-renta');autoCalcV()">12%</div>
+        </div>
+      </div>
+      <div class="renta-box">
+        <div class="renta-row"><span style="color:var(--muted2)">Loyer annuel ÷ objectif</span><span class="renta-val accent" id="r-max-total">—</span></div>
+        <div class="renta-row"><span style="color:var(--muted2)">− Travaux</span><span class="renta-val" id="r-travaux">—</span></div>
+        <div class="renta-row"><span style="color:var(--muted2)">− Frais acq. (10%)</span><span class="renta-val" id="r-frais">—</span></div>
+        <div class="divider" style="margin:6px 0"></div>
+        <div class="renta-row"><span style="font-weight:600">PRIX MAX À PAYER</span><span class="renta-val" id="r-prix-max" style="font-size:1.2rem">—</span></div>
+        <div class="renta-row"><span style="color:var(--muted2)">Prix affiché</span><span class="renta-val" id="r-affiche">—</span></div>
+        <div class="renta-row"><span style="font-weight:600">Écart / négociation</span><span class="renta-val" id="r-ecart">—</span></div>
+        <div class="renta-row"><span style="color:var(--muted2)">Rendement réel</span><span class="renta-val" id="r-rend">—</span></div>
+      </div>
+    </div>
+
+    <div class="card visite-accent">
+      <div class="card-title v">Analyse finale<span class="section-num">11</span></div>
+      <div class="fg"><label>Points positifs</label><textarea id="v-positifs" placeholder="- Bon emplacement&#10;- Structure saine"></textarea></div>
+      <div class="fg"><label>Points bloquants</label><textarea id="v-bloquants" placeholder="- DPE F&#10;- Assainissement NON conforme"></textarea></div>
+      <div class="fg"><label>Notes libres</label><textarea id="v-notes" placeholder="Impressions, éléments terrain..."></textarea></div>
+    </div>
+
+    <div class="card visite-accent">
+      <div class="card-title v">Décision<span class="section-num">12</span></div>
+      <div class="decision-grid">
+        <div class="dec-btn go" onclick="selDec('go',this)"><span class="dec-icon">🟢</span><span class="dec-label">GO<br>Immédiat</span></div>
+        <div class="dec-btn cond" onclick="selDec('cond',this)"><span class="dec-icon">🟡</span><span class="dec-label">GO sous<br>conditions</span></div>
+        <div class="dec-btn nogo" onclick="selDec('nogo',this)"><span class="dec-icon">🔴</span><span class="dec-label">NO GO</span></div>
+      </div>
+      <div class="fg" style="margin-top:10px"><label>Conditions / précisions</label><textarea id="v-dec-notes" placeholder="GO si prix < 220 000 € et assainissement négocié..."></textarea></div>
+    </div>
+
+    <div class="card visite-accent">
+      <div class="card-title v">Stratégie négociation<span class="section-num">13</span></div>
+      <div class="row">
+        <div class="fg"><label>Prix affiché (€)</label><input type="number" id="n-affiche" placeholder="250000" oninput="syncPrixV();autoCalcV()"></div>
+        <div class="fg"><label>Prix cible (€)</label><input type="number" id="n-cible" placeholder="215000" oninput="autoCalcV()"></div>
+      </div>
+      <div id="nego-box" class="renta-box" style="display:none">
+        <div class="renta-row"><span style="color:var(--muted2)">Remise demandée</span><span class="renta-val warn" id="nego-remise">—</span></div>
+        <div class="renta-row"><span style="color:var(--muted2)">En %</span><span class="renta-val warn" id="nego-pct">—</span></div>
+      </div>
+      <div class="fg" style="margin-top:10px"><label>Arguments</label>
+        <div class="cg">
+          <div class="citem" onclick="togCheck(this)"><div class="cbox"></div>Travaux lourds</div>
+          <div class="citem" onclick="togCheck(this)"><div class="cbox"></div>DPE mauvais</div>
+          <div class="citem" onclick="togCheck(this)"><div class="cbox"></div>Assainissement</div>
+          <div class="citem" onclick="togCheck(this)"><div class="cbox"></div>Marché faible</div>
+          <div class="citem" onclick="togCheck(this)"><div class="cbox"></div>+3 mois sur le marché</div>
+          <div class="citem" onclick="togCheck(this)"><div class="cbox"></div>Offre comptant</div>
+          <div class="citem" onclick="togCheck(this)"><div class="cbox"></div>Délai court</div>
+        </div>
+      </div>
+      <div class="fg"><label>Autres arguments</label><textarea id="n-autres" placeholder="Précisez..."></textarea></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-v" onclick="saveVisite()" style="flex:2">💾 Enregistrer</button>
+      <button class="btn btn-s" onclick="resetFormV()" style="flex:1">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- VIEW: HISTORIQUE VISITES -->
+  <div id="v-view-list" class="view">
+    <div class="stitle">Mes <em class="v">visites</em></div>
+    <div id="v-visites-list"></div>
+  </div>
+
+</div><!-- end module-visite -->
+
+<!-- ═══════════════════════════════════════════
+     NAV BOTTOM
+═══════════════════════════════════════════ -->
+<nav class="nav" id="main-nav">
+  <!-- TRACKER TABS -->
+  <div id="nav-tracker" style="display:contents">
+    <button class="nb active-t" onclick="showViewT('dashboard',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </button>
+    <button class="nb" onclick="showViewT('new',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Nouveau
+    </button>
+    <button class="nb" onclick="showViewT('biens',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+      Historique
+      <span class="nb-dot" id="dot-biens"></span>
+    </button>
+    <button class="nb" onclick="showViewT('compare',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Comparer
+    </button>
+  </div>
+  <!-- VISITE TABS -->
+  <div id="nav-visite" style="display:none;contents">
+    <button class="nb active-v" onclick="showViewV('form',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Nouvelle fiche
+    </button>
+    <button class="nb" onclick="showViewV('list',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+      Historique
+    </button>
+  </div>
+</nav>
+
+<!-- MODALS -->
+<div class="mo" id="detail-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="mo-box"><div class="mo-handle"></div><div id="modal-content"></div></div>
+</div>
+<div class="mo" id="settings-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="mo-box">
+    <div class="mo-handle"></div>
+    <div class="mo-title">⚙ Paramètres globaux</div>
+    <div class="card-title t" style="margin-bottom:8px">Financement</div>
+    <div class="settings-row"><div><div class="settings-label">Taux crédit par défaut (%)</div></div><input type="number" id="s-taux" step="0.1"></div>
+    <div class="settings-row"><div><div class="settings-label">Assurance emprunteur (€/mois)</div></div><input type="number" id="s-assurance"></div>
+    <div class="card-title t" style="margin:14px 0 8px">Seuils de rentabilité</div>
+    <div class="settings-row"><div><div class="settings-label">Seuil résidentiel (%)</div></div><input type="number" id="s-seuil-r" step="0.5"></div>
+    <div class="settings-row"><div><div class="settings-label">Seuil professionnel (%)</div></div><input type="number" id="s-seuil-p" step="0.5"></div>
+    <div class="settings-row"><div><div class="settings-label">Frais notaire résidentiel (%)</div></div><input type="number" id="s-notaire-r" step="0.5"></div>
+    <div class="settings-row"><div><div class="settings-label">Frais notaire professionnel (%)</div></div><input type="number" id="s-notaire-p" step="0.5"></div>
+    <div class="card-title t" style="margin:14px 0 8px">Données</div>
+    <button class="btn btn-d btn-sm" onclick="clearAll()">🗑 Effacer toutes les données</button>
+    <button class="btn btn-c btn-sm" style="margin-top:6px" onclick="exportJSON()">↓ Backup JSON</button>
+    <button class="btn btn-t" style="margin-top:14px" onclick="saveSettings()">Enregistrer</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let biens = JSON.parse(localStorage.getItem('immo_biens_v2')||'[]');
+let visites = JSON.parse(localStorage.getItem('immo_visites')||'[]');
+let settings = Object.assign({taux:3.8,assurance:0,seuilR:10,seuilP:7,notaireR:8,notaireP:4},JSON.parse(localStorage.getItem('immo_settings')||'{}'));
+let currentModule = 'tracker';
+let currentTypeT = 'residentiel';
+let currentHorizon = 10;
+let currentFilterT = 'all';
+let currentSortT = 'date';
+let currentDPE = '';
+let currentDecV = '';
+let vBudgets = {'go-budget':0,'reseaux-budget':0,'trav-niveau':0};
+
+// ═══════════════════════════════════════════════════════
+// MODULE SWITCH
+// ═══════════════════════════════════════════════════════
+function switchModule(mod, btn) {
+  currentModule = mod;
+  document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+  document.getElementById('module-' + mod).classList.add('active');
+  document.querySelectorAll('.mod-tab').forEach(b => b.classList.remove('active-tracker','active-visite'));
+  btn.classList.add('active-' + mod);
+  document.getElementById('nav-tracker').style.display = mod==='tracker' ? 'contents' : 'none';
+  document.getElementById('nav-visite').style.display = mod==='visite' ? 'contents' : 'none';
+  document.getElementById('hdr-export-btn').textContent = mod==='tracker' ? '↓ PDF/XLS' : '↓ PDF';
+  if(mod==='tracker') renderDashboard();
+  if(mod==='visite') renderVisites();
+}
+
+function headerExport() {
+  if(currentModule==='tracker') { exportAllPDF(); exportAllExcel(); }
+  else exportAllVisitesPDF();
+}
+
+// ═══════════════════════════════════════════════════════
+// TRACKER VIEWS
+// ═══════════════════════════════════════════════════════
+function showViewT(name, btn) {
+  document.querySelectorAll('#module-tracker .view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('#nav-tracker .nb').forEach(b => b.classList.remove('active-t'));
+  document.getElementById('t-view-' + name).classList.add('active');
+  btn.classList.add('active-t');
+  if(name==='dashboard') renderDashboard();
+  if(name==='biens') renderBiens();
+  if(name==='compare') renderCmpSel();
+  if(name==='new' && !document.getElementById('f-editid').value) resetFormT();
+}
+
+// VISITE VIEWS
+function showViewV(name, btn) {
+  document.querySelectorAll('#module-visite .view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('#nav-visite .nb').forEach(b => b.classList.remove('active-v'));
+  document.getElementById('v-view-' + name).classList.add('active');
+  btn.classList.add('active-v');
+  if(name==='list') renderVisites();
+}
+
+// ═══════════════════════════════════════════════════════
+// TRACKER — TYPE / HORIZON
+// ═══════════════════════════════════════════════════════
+function setType(type, btn) {
+  currentTypeT = type;
+  document.querySelectorAll('#t-view-new .tabs .tbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const p = type==='professionnel';
+  document.getElementById('f-notaire').value = p ? settings.notaireP : settings.notaireR;
+  document.getElementById('f-vacance').value = p ? 12 : 8.3;
+  document.getElementById('f-regime').value = p ? 'pro_notva' : 'nu';
+  document.getElementById('f-duree').value = p ? 15 : 20;
+  document.getElementById('f-taux').value = settings.taux;
+  autoCalcT();
+}
+
+function setHorizon(h, btn) {
+  currentHorizon = h;
+  document.querySelectorAll('#t-view-new .card:last-of-type .tabs .tbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  autoCalcT();
+}
+
+function updateRevSlider() {
+  const v = parseFloat(document.getElementById('f-rev').value);
+  document.getElementById('rev-val').textContent = (v>=0?'+':'')+v+'%';
+}
+
+// ═══════════════════════════════════════════════════════
+// TRACKER — CALCUL
+// ═══════════════════════════════════════════════════════
+function mensualite(cap, taux, duree) {
+  if(!cap||cap<=0) return 0;
+  const r=taux/100/12, n=duree*12;
+  if(r===0) return cap/n;
+  return cap*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
+}
+
+function crdCalc(cap, taux, duree, annees) {
+  const r=taux/100/12, n=duree*12, k=annees*12;
+  if(r===0) return cap*(1-k/n);
+  const m=cap*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
+  return m*(1-Math.pow(1+r,k-n))/r;
+}
+
+function calcTRI(init, fluxes, final) {
+  let r=0.08;
+  for(let i=0;i<100;i++){
+    let npv=init, d=0;
+    fluxes.forEach((f,j)=>{npv+=f/Math.pow(1+r,j+1);d-=(j+1)*f/Math.pow(1+r,j+2);});
+    npv+=final/Math.pow(1+r,fluxes.length);
+    d-=fluxes.length*final/Math.pow(1+r,fluxes.length+1);
+    const nr=r-npv/d;
+    if(Math.abs(nr-r)<0.0001) return nr*100;
+    r=nr;
+  }
+  return r*100;
+}
+
+function computeT(v) {
+  const fn=v.prix*v.notaire/100;
+  const pr=v.prix+fn+v.travaux;
+  const cap=Math.max(0,pr-v.apport);
+  const apPct=v.prix>0?v.apport/v.prix*100:0;
+  const mens=mensualite(cap,v.taux,v.duree);
+  const mensT=mens+v.assurance;
+  const lAn=v.loyer*12;
+  const lEff=lAn*(1-v.vacance/100);
+  const gest=lEff*v.gestion/100;
+  const charges=v.taxe+v.copro+v.pno+gest+v.autres;
+  const revNet=lEff-charges;
+  const rB=pr>0?lAn/pr*100:0;
+  const rN=pr>0?revNet/pr*100:0;
+  const intAn=cap*v.taux/100;
+  let impot=0;
+  if(v.regime==='nu') impot=Math.max(0,revNet-intAn)*(v.tmi/100+0.172);
+  else if(v.regime==='lmnp_micro') impot=lEff*0.5*(v.tmi/100+0.172);
+  else if(v.regime==='lmnp_reel'){const am=pr*0.75/25;impot=Math.max(0,revNet-am-intAn)*(v.tmi/100+0.172);}
+  else if(v.regime==='pro_tva'){const lHT=lEff/1.2;impot=Math.max(0,lHT-charges)*(v.tmi/100+0.172);}
+  else impot=Math.max(0,revNet)*(v.tmi/100+0.172);
+  const revNN=revNet-impot;
+  const rNN=pr>0?revNN/pr*100:0;
+  const cfM=(revNet-mensT*12)/12;
+  const cfNM=(revNN-mensT*12)/12;
+  const triRes={};
+  [10,15,20,25].forEach(h=>{
+    if(pr<=0||v.loyer<=0){triRes[h]=0;return;}
+    const fi=-Math.max(v.apport,pr*0.1);
+    const fa=Array(h).fill(revNN-mensT*12);
+    const prv=v.prix*Math.pow(1+v.rev/100,h);
+    const c=crdCalc(cap,v.taux,v.duree,Math.min(h,v.duree));
+    const pv=Math.max(0,prv-v.prix);
+    const iPV=pv*0.19*Math.max(0,1-h*0.06)+pv*0.172*Math.max(0,1-h*0.085);
+    const pn=prv-c-iPV;
+    try{triRes[h]=calcTRI(fi,fa.slice(0,-1),fa[fa.length-1]+pn);}catch{triRes[h]=0;}
+  });
+  const H=v.horizon;
+  const prv=v.prix*Math.pow(1+v.rev/100,H);
+  const c=crdCalc(cap,v.taux,v.duree,Math.min(H,v.duree));
+  const pvB=Math.max(0,prv-v.prix);
+  const iPV=pvB*0.19*Math.max(0,1-H*0.06)+pvB*0.172*Math.max(0,1-H*0.085);
+  const pnR=prv-c-iPV;
+  return{fraisNotaire:fn,prixRevient:pr,capital:cap,apportPct:apPct,mensualite:mens,mensualiteTotal:mensT,loyerAnnuel:lAn,loyerEffectif:lEff,chargesAnnuelles:charges,revenuNet:revNet,rendBrut:rB,rendNet:rN,rendNetNet:rNN,impot,cashflowMensuel:cfM,cashflowNetMensuel:cfNM,triResults:triRes,H,prxRevente:prv,crd:c,plusValueBrute:pvB,impotPV:iPV,produitNetRevente:pnR};
+}
+
+function getValT() {
+  return{
+    nom:document.getElementById('f-nom').value.trim()||'Sans nom',
+    url:document.getElementById('f-url').value.trim(),
+    loc:document.getElementById('f-loc').value.trim(),
+    surface:parseFloat(document.getElementById('f-surface').value)||0,
+    notes:document.getElementById('f-notes').value.trim(),
+    prix:parseFloat(document.getElementById('f-prix').value)||0,
+    travaux:parseFloat(document.getElementById('f-travaux').value)||0,
+    notaire:parseFloat(document.getElementById('f-notaire').value)||8,
+    apport:parseFloat(document.getElementById('f-apport').value)||0,
+    taux:parseFloat(document.getElementById('f-taux').value)||settings.taux,
+    duree:parseInt(document.getElementById('f-duree').value)||20,
+    assurance:parseFloat(document.getElementById('f-assurance').value)||0,
+    loyer:parseFloat(document.getElementById('f-loyer').value)||0,
+    vacance:parseFloat(document.getElementById('f-vacance').value)||8.3,
+    taxe:parseFloat(document.getElementById('f-taxe').value)||0,
+    copro:parseFloat(document.getElementById('f-copro').value)||0,
+    pno:parseFloat(document.getElementById('f-pno').value)||0,
+    gestion:parseFloat(document.getElementById('f-gestion').value)||0,
+    autres:parseFloat(document.getElementById('f-autres').value)||0,
+    regime:document.getElementById('f-regime').value,
+    tmi:parseFloat(document.getElementById('f-tmi').value)||30,
+    rev:parseFloat(document.getElementById('f-rev').value)||2,
+    horizon:currentHorizon,type:currentTypeT,
+  };
+}
+
+function seuilT(type){return type==='professionnel'?settings.seuilP:settings.seuilR;}
+function cc(v,ok,mid){return v>=ok?'good':v>=mid?'warn':'bad';}
+function fmt(n,d=0){if(isNaN(n)||n===undefined)return'—';return n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});}
+
+function autoCalcT() {
+  const v=getValT();
+  if(!v.prix||!v.loyer){document.getElementById('t-results-card').style.display='none';return;}
+  const r=computeT(v);
+  const s=seuilT(currentTypeT);
+  document.getElementById('t-results-card').style.display='block';
+  const ac=r.rendBrut>=s?'alert-good':r.rendBrut>=s*0.75?'alert-warn':'alert-bad';
+  const am=r.rendBrut>=s?`✅ Critère ${s}% atteint — ${fmt(r.rendBrut,2)}%`:`${r.rendBrut>=s*0.75?'⚠️':'❌'} Objectif ${s}% — écart : ${fmt(s-r.rendBrut,2)} pts`;
+  const aa=v.apport/v.prix>0.10?`<div class="alert alert-warn">⚠️ Apport > 10% du prix (${fmt(v.apport/v.prix*100,1)}%)</div>`:'';
+  const triH=[10,15,20,25];
+  const triMax=Math.max(...triH.map(h=>Math.abs(r.triResults[h]||0)),1);
+  const bars=triH.map(h=>{
+    const t=r.triResults[h]||0;
+    const p=Math.min(100,Math.abs(t)/triMax*100);
+    const c=t>=8?'var(--good)':t>=4?'var(--warn)':'var(--bad)';
+    return`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="font-size:0.65rem;color:${c};font-weight:700">${fmt(t,1)}%</div><div style="height:50px;display:flex;align-items:flex-end;width:100%"><div style="width:100%;height:${p}%;background:${c};border-radius:3px 3px 0 0;min-height:4px"></div></div><div style="font-size:0.6rem;color:var(--muted)">${h}a</div></div>`;
+  }).join('');
+  document.getElementById('t-results-content').innerHTML=`
+    <div class="alert ${ac}">${am}</div>${aa}
+    <div class="rg-t">
+      <div class="ri"><div class="rl">Prix de revient</div><div class="rv sm">${fmt(r.prixRevient)} €</div></div>
+      <div class="ri"><div class="rl">Mensualité</div><div class="rv sm">${fmt(r.mensualiteTotal)} €/m</div></div>
+      <div class="ri"><div class="rl">Rend. brut</div><div class="rv ${cc(r.rendBrut,s,s*.75)}">${fmt(r.rendBrut,2)}%</div></div>
+      <div class="ri"><div class="rl">Rend. net</div><div class="rv ${cc(r.rendNet,s*.75,s*.5)}">${fmt(r.rendNet,2)}%</div></div>
+      <div class="ri"><div class="rl">Net-net</div><div class="rv ${cc(r.rendNetNet,s*.6,s*.4)}">${fmt(r.rendNetNet,2)}%</div></div>
+      <div class="ri"><div class="rl">Impôt/an</div><div class="rv sm">${fmt(r.impot)} €</div></div>
+      <div class="ri full hl-t"><div class="rl">Cash-flow NET mensuel</div><div class="rv ${r.cashflowNetMensuel>=0?'at':'bad'}">${r.cashflowNetMensuel>=0?'+':''}${fmt(r.cashflowNetMensuel)} €/mois</div></div>
+    </div>
+    <div class="divider"></div>
+    <div class="card-title t">TRI par horizon</div>
+    <div style="display:flex;gap:6px;height:80px">${bars}</div>
+    <div class="divider"></div>
+    <div class="card-title t">Revente à ${r.H} ans</div>
+    <div class="rg-t">
+      <div class="ri"><div class="rl">Prix revente</div><div class="rv sm">${fmt(r.prxRevente)} €</div></div>
+      <div class="ri"><div class="rl">CRD</div><div class="rv sm">${fmt(r.crd)} €</div></div>
+      <div class="ri"><div class="rl">Plus-value brute</div><div class="rv ${r.plusValueBrute>0?'good':'sm'} sm">${fmt(r.plusValueBrute)} €</div></div>
+      <div class="ri"><div class="rl">Impôt PV</div><div class="rv sm">${fmt(r.impotPV)} €</div></div>
+      <div class="ri full hl-t"><div class="rl">Produit NET de revente</div><div class="rv ${r.produitNetRevente>0?'good':'bad'}">${fmt(r.produitNetRevente)} €</div></div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// TRACKER — SAVE / EDIT / DELETE
+// ═══════════════════════════════════════════════════════
+function saveBien() {
+  const v=getValT();
+  if(!v.prix||!v.loyer){showToast('⚠ Prix et loyer requis','t');return;}
+  const r=computeT(v);
+  const eid=document.getElementById('f-editid').value;
+  const bien={id:eid?parseInt(eid):Date.now(),date:new Date().toLocaleDateString('fr-FR'),...v,...r};
+  if(eid) biens=biens.map(b=>b.id===bien.id?bien:b);
+  else biens.unshift(bien);
+  localStorage.setItem('immo_biens_v2',JSON.stringify(biens));
+  showToast(eid?'Bien mis à jour ✓':'Bien enregistré ✓','t');
+  document.getElementById('dot-biens').classList.add('show');
+  resetFormT();renderDashboard();
+}
+
+function editBien(id) {
+  const b=biens.find(x=>x.id===id);if(!b)return;
+  closeModals();
+  document.querySelectorAll('#module-tracker .view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('#nav-tracker .nb').forEach(b=>b.classList.remove('active-t'));
+  document.getElementById('t-view-new').classList.add('active');
+  document.querySelectorAll('#nav-tracker .nb')[1].classList.add('active-t');
+  document.getElementById('form-title').innerHTML='Modifier <em class="t">le bien</em>';
+  document.getElementById('f-editid').value=b.id;
+  currentTypeT=b.type;
+  ['nom','url','loc','surface','notes','prix','travaux','notaire','apport','taux','assurance','loyer','vacance','taxe','copro','pno','gestion','autres'].forEach(f=>{const el=document.getElementById('f-'+f);if(el)el.value=b[f]!==undefined?b[f]:'';});
+  document.getElementById('f-duree').value=b.duree||20;
+  document.getElementById('f-regime').value=b.regime||'nu';
+  document.getElementById('f-tmi').value=b.tmi||30;
+  document.getElementById('f-rev').value=b.rev||2;
+  updateRevSlider();
+  currentHorizon=b.horizon||10;
+  autoCalcT();window.scrollTo(0,0);
+}
+
+function deleteBien(id) {
+  if(!confirm('Supprimer ce bien ?'))return;
+  biens=biens.filter(b=>b.id!==id);
+  localStorage.setItem('immo_biens_v2',JSON.stringify(biens));
+  renderBiens();renderDashboard();closeModals();
+  showToast('Bien supprimé','t');
+}
+
+function resetFormT() {
+  document.getElementById('f-editid').value='';
+  document.getElementById('form-title').innerHTML='Nouveau <em class="t">projet</em>';
+  ['nom','url','loc','surface','notes','prix','travaux','apport','loyer','taxe','copro','pno'].forEach(id=>{const el=document.getElementById('f-'+id);if(el)el.value='';});
+  document.getElementById('f-notaire').value=settings.notaireR;
+  document.getElementById('f-vacance').value=8.3;
+  document.getElementById('f-gestion').value=0;
+  document.getElementById('f-assurance').value=settings.assurance;
+  document.getElementById('f-taux').value=settings.taux;
+  document.getElementById('f-outros').value=0;
+  document.getElementById('f-duree').value=20;
+  document.getElementById('f-regime').value='nu';
+  document.getElementById('f-tmi').value=30;
+  document.getElementById('f-rev').value=2;
+  updateRevSlider();
+  document.getElementById('t-results-card').style.display='none';
+  currentTypeT='residentiel';
+  document.querySelectorAll('#t-view-new .tabs .tbtn')[0].classList.add('active');
+  document.querySelectorAll('#t-view-new .tabs .tbtn')[1].classList.remove('active');
+}
+
+// ═══════════════════════════════════════════════════════
+// TRACKER — FILTER / SORT
+// ═══════════════════════════════════════════════════════
+function setFilterT(f, el) {
+  currentFilterT=f;
+  document.querySelectorAll('#t-filter-bar .filter-chip').forEach(c=>c.classList.remove('active-t'));
+  el.classList.add('active-t');renderBiens();
+}
+function setSortT(s, el) {
+  currentSortT=s;
+  document.querySelectorAll('#t-filter-bar .filter-chip').forEach(c=>c.classList.remove('active-t'));
+  el.classList.add('active-t');renderBiens();
+}
+function filteredSorted() {
+  let list=[...biens];
+  if(currentFilterT!=='all') list=list.filter(b=>b.type===currentFilterT);
+  list.sort((a,b)=>currentSortT==='date'?b.id-a.id:(b[currentSortT]||0)-(a[currentSortT]||0));
+  return list;
+}
+
+// ═══════════════════════════════════════════════════════
+// TRACKER — DASHBOARD
+// ═══════════════════════════════════════════════════════
+function renderDashboard() {
+  const total=biens.length;
+  const cf=biens.reduce((s,b)=>s+(b.cashflowNetMensuel||0),0);
+  const avgR=total>0?biens.reduce((s,b)=>s+(b.rendBrut||0),0)/total:0;
+  const ti=biens.reduce((s,b)=>s+(b.prixRevient||0),0);
+  document.getElementById('dash-stats').innerHTML=`
+    <div class="stat"><div class="stat-l">Biens analysés</div><div class="stat-v" style="color:var(--a2)">${total}</div></div>
+    <div class="stat"><div class="stat-l">Cash-flow global</div><div class="stat-v" style="color:${cf>=0?'var(--good)':'var(--bad)'}">${cf>=0?'+':''}${fmt(cf)} €</div></div>
+    <div class="stat"><div class="stat-l">Rend. moyen</div><div class="stat-v" style="color:var(--a1)">${fmt(avgR,2)}%</div></div>
+    <div class="stat"><div class="stat-l">Investissement</div><div class="stat-v" style="color:var(--a3)">${ti>=1e6?fmt(ti/1e6,2)+'M':fmt(ti/1000)+'k'} €</div></div>`;
+  if(!total){document.getElementById('dash-cashflow').innerHTML='<div class="empty"><div class="empty-icon">📊</div><p>Aucun bien</p></div>';document.getElementById('dash-chart').innerHTML='';document.getElementById('dash-recent').innerHTML='';return;}
+  document.getElementById('dash-cashflow').innerHTML=biens.map(b=>{
+    const m=Math.max(...biens.map(x=>Math.abs(x.cashflowNetMensuel||0)),1);
+    const p=Math.min(100,Math.abs(b.cashflowNetMensuel||0)/m*100);
+    const pos=(b.cashflowNetMensuel||0)>=0;
+    return`<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:3px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;margin-right:8px">${b.nom}</span><span style="font-family:var(--fd);font-weight:700;color:${pos?'var(--good)':'var(--bad)'}">${pos?'+':''}${fmt(b.cashflowNetMensuel||0)} €</span></div><div class="score-bar"><div class="score-fill" style="width:${p}%;background:${pos?'var(--good)':'var(--bad)'}"></div></div></div>`;
+  }).join('');
+  const sr=[...biens].sort((a,b)=>(b.rendBrut||0)-(a.rendBrut||0));
+  const mx=Math.max(...sr.map(b=>b.rendBrut||0),1);
+  document.getElementById('dash-chart').innerHTML=`<div style="display:flex;gap:4px;align-items:flex-end;height:70px">${sr.map(b=>{const p=(b.rendBrut||0)/mx*100;const s=seuilT(b.type);const c=(b.rendBrut||0)>=s?'var(--good)':(b.rendBrut||0)>=s*.75?'var(--warn)':'var(--bad)';return`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0"><div style="font-size:0.6rem;color:${c};font-weight:700">${fmt(b.rendBrut||0,1)}%</div><div style="width:100%;height:${Math.max(p,4)}%;background:${c};border-radius:3px 3px 0 0;min-height:6px;max-height:50px"></div><div style="font-size:0.55rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;text-align:center">${b.nom.substring(0,5)}</div></div>`;}).join('')}</div>`;
+  document.getElementById('dash-recent').innerHTML=biens.slice(0,3).map(b=>propCardT(b)).join('');
+}
+
+function propCardT(b) {
+  const s=seuilT(b.type);
+  return`<div class="pc tracker" onclick="showDetailT(${b.id})">
+    <div class="pc-hdr"><div class="pc-name">${b.nom}</div><span class="badge badge-${b.type[0]}">${b.type==='professionnel'?'Pro':'Rési'}</span></div>
+    <div class="pc-metrics g4">
+      <div class="pc-m"><div class="rl">Brut</div><div class="rv-s" style="color:${(b.rendBrut||0)>=s?'var(--good)':'var(--warn)'}">${fmt(b.rendBrut||0,2)}%</div></div>
+      <div class="pc-m"><div class="rl">Net-net</div><div class="rv-s">${fmt(b.rendNetNet||0,2)}%</div></div>
+      <div class="pc-m"><div class="rl">Cash-flow</div><div class="rv-s" style="color:${(b.cashflowNetMensuel||0)>=0?'var(--good)':'var(--bad)'}">${(b.cashflowNetMensuel||0)>=0?'+':''}${fmt(b.cashflowNetMensuel||0)} €</div></div>
+      <div class="pc-m"><div class="rl">TRI ${b.horizon||10}a</div><div class="rv-s" style="color:var(--a2)">${fmt((b.triResults&&b.triResults[b.horizon||10])||0,1)}%</div></div>
+    </div>
+    <div class="pc-meta"><span>${b.loc||'—'}</span>${b.surface?`<span>${b.surface}m²</span>`:''}<span>${fmt(b.prixRevient/1000)}k€</span><span>${b.date}</span></div>
+    ${b.notes?`<div style="font-size:0.72rem;color:var(--muted2);margin-top:6px;font-style:italic">"${b.notes.substring(0,60)}${b.notes.length>60?'…':''}"</div>`:''}
+  </div>`;
+}
+
+function renderBiens() {
+  document.getElementById('dot-biens').classList.remove('show');
+  const list=filteredSorted();
+  document.getElementById('t-biens-list').innerHTML=list.length?list.map(b=>propCardT(b)).join(''):'<div class="empty"><div class="empty-icon">🏠</div><p>Aucun bien</p></div>';
+}
+
+// ═══════════════════════════════════════════════════════
+// TRACKER — DETAIL MODAL
+// ═══════════════════════════════════════════════════════
+function showDetailT(id) {
+  const b=biens.find(x=>x.id===id);if(!b)return;
+  const s=seuilT(b.type);
+  const tri=(b.triResults&&b.triResults[b.horizon||10])||0;
+  const ecart=(b.produitNetRevente||0)-(b.capitalInvesti||b.apport||0);
+  document.getElementById('modal-content').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+      <div class="mo-title" style="margin:0;flex:1;margin-right:8px">${b.nom}</div>
+      <span class="badge badge-${b.type[0]}">${b.type==='professionnel'?'Pro':'Rési'}</span>
+    </div>
+    <div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px">${b.loc||''} ${b.surface?'· '+b.surface+' m²':''} · ${b.date}</div>
+    ${b.url?`<div style="margin-bottom:10px"><a href="${b.url}" target="_blank">↗ Voir l'annonce</a></div>`:''}
+    ${b.notes?`<div class="alert alert-info" style="margin-bottom:12px;font-style:italic">${b.notes}</div>`:''}
+    <div class="card-title t" style="margin-bottom:8px">Rentabilité</div>
+    <div class="rg-t" style="margin-bottom:14px">
+      <div class="ri"><div class="rl">Prix de revient</div><div class="rv sm">${fmt(b.prixRevient)} €</div></div>
+      <div class="ri"><div class="rl">Mensualité</div><div class="rv sm">${fmt(b.mensualiteTotal)} €/m</div></div>
+      <div class="ri"><div class="rl">Rend. brut</div><div class="rv ${cc(b.rendBrut||0,s,s*.75)}">${fmt(b.rendBrut||0,2)}%</div></div>
+      <div class="ri"><div class="rl">Net-net</div><div class="rv ${cc(b.rendNetNet||0,s*.6,s*.4)}">${fmt(b.rendNetNet||0,2)}%</div></div>
+      <div class="ri"><div class="rl">TRI ${b.horizon||10}a</div><div class="rv" style="color:var(--a2)">${fmt(tri,2)}%</div></div>
+      <div class="ri"><div class="rl">Impôt/an</div><div class="rv sm">${fmt(b.impot||0)} €</div></div>
+      <div class="ri full hl-t"><div class="rl">Cash-flow NET mensuel</div><div class="rv ${(b.cashflowNetMensuel||0)>=0?'at':'bad'}">${(b.cashflowNetMensuel||0)>=0?'+':''}${fmt(b.cashflowNetMensuel||0)} €/mois</div></div>
+    </div>
+    <div class="card-title t" style="margin-bottom:8px">Revente à ${b.horizon||10} ans</div>
+    <div class="rg-t" style="margin-bottom:14px">
+      <div class="ri"><div class="rl">Prix revente</div><div class="rv sm">${fmt(b.prxRevente||0)} €</div></div>
+      <div class="ri"><div class="rl">CRD</div><div class="rv sm">${fmt(b.crd||0)} €</div></div>
+      <div class="ri"><div class="rl">Plus-value brute</div><div class="rv sm good">${fmt(b.plusValueBrute||0)} €</div></div>
+      <div class="ri"><div class="rl">Impôt PV</div><div class="rv sm">${fmt(b.impotPV||0)} €</div></div>
+      <div class="ri full"><div class="rl">Produit net revente</div><div class="rv ${(b.produitNetRevente||0)>0?'good':'bad'}">${fmt(b.produitNetRevente||0)} €</div></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-t" onclick="exportPDFBien(${b.id})" style="flex:1">↓ PDF</button>
+      <button class="btn btn-c" onclick="editBien(${b.id})" style="flex:1">✏ Modifier</button>
+    </div>
+    <button class="btn btn-d" onclick="deleteBien(${b.id})">🗑 Supprimer</button>`;
+  document.getElementById('detail-modal').classList.add('open');
+}
+
+// ═══════════════════════════════════════════════════════
+// TRACKER — COMPARAISON
+// ═══════════════════════════════════════════════════════
+function renderCmpSel() {
+  document.getElementById('cmp-sel').innerHTML=biens.length?biens.map(b=>`<div class="cmp-chip" onclick="this.classList.toggle('sel')" data-id="${b.id}">${b.nom}</div>`).join(''):'<div style="color:var(--muted);font-size:0.82rem">Aucun bien</div>';
+}
+function buildComparison() {
+  const sel=[...document.querySelectorAll('.cmp-chip.sel')].map(e=>e.dataset.id);
+  if(sel.length<2){showToast('Sélectionne au moins 2 biens','t');return;}
+  const list=biens.filter(b=>sel.includes(String(b.id)));
+  const rows=[
+    ['Type',b=>b.type==='professionnel'?'🏢 Pro':'🏠 Rési',null],
+    ['Prix de revient',b=>fmt(b.prixRevient)+' €',null],
+    ['Apport',b=>fmt(b.apportPct||0,1)+'%','min'],
+    ['Mensualité',b=>fmt(b.mensualiteTotal)+' €/m','min'],
+    ['Loyer mensuel',b=>fmt(b.loyer)+' €','max'],
+    ['Rendement brut',b=>fmt(b.rendBrut||0,2)+'%','max'],
+    ['Net-net',b=>fmt(b.rendNetNet||0,2)+'%','max'],
+    ['Cash-flow net/mois',b=>(b.cashflowNetMensuel>=0?'+':'')+fmt(b.cashflowNetMensuel||0)+' €','max'],
+    ['TRI',b=>fmt((b.triResults&&b.triResults[b.horizon||10])||0,2)+'%','max'],
+    ['Produit net revente',b=>fmt(b.produitNetRevente||0)+' €','max'],
+    ['Impôt/an',b=>fmt(b.impot||0)+' €','min'],
+  ];
+  const getB=(row,vals)=>{const ns=vals.map(v=>parseFloat(v.replace(/[^\d.-]/g,''))||0);if(row[2]==='max')return ns.indexOf(Math.max(...ns));if(row[2]==='min')return ns.indexOf(Math.min(...ns));return -1;};
+  document.getElementById('cmp-result').innerHTML=`<div class="card tracker-accent cmp-tbl"><table><thead><tr><th>Indicateur</th>${list.map(b=>`<th>${b.nom}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>{const vals=list.map(b=>row[1](b));const bi=getB(row,vals);return`<tr><td style="color:var(--muted2)">${row[0]}</td>${vals.map((v,i)=>`<td class="${i===bi?'best':''}">${v}</td>`).join('')}</tr>`;}).join('')}</tbody></table></div><div style="font-size:0.7rem;color:var(--muted);padding:6px 4px"><span style="color:var(--a1);font-weight:700">Surligné</span> = meilleur score</div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// VISITE — UI
+// ═══════════════════════════════════════════════════════
+function selR(el, group) {
+  const p=el.parentElement;
+  p.querySelectorAll('.ritem').forEach(r=>{const c=Array.from(r.classList).find(x=>x.startsWith('selected'));if(c)r.classList.remove(c);});
+  const c=Array.from(el.classList).find(x=>x.startsWith('selected'));
+  if(c)el.classList.add(c);
+  el.dataset.group=group;
+}
+function togCheck(el){el.classList.toggle('checked');}
+function selBudget(el,gid,val){document.querySelectorAll('#'+gid+' .budget-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');vBudgets[gid]=val;autoCalcV();}
+function selectDPE(letter,el){document.querySelectorAll('.dpe-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');currentDPE=letter;}
+function selDec(dec,el){document.querySelectorAll('.dec-btn').forEach(b=>{b.style.transform='';b.style.boxShadow='';});el.style.transform='scale(1.03)';el.style.boxShadow='0 4px 20px rgba(0,0,0,0.3)';currentDecV=dec;}
+function updAssaini(el){document.getElementById('assaini-alert').style.display=el.textContent.includes('Non')?'block':'none';}
+function syncPrixV(){const p=document.getElementById('n-affiche').value;if(p)document.getElementById('v-prix').value=p;}
+
+function getRadioV(group){const el=document.querySelector(`[data-group="${group}"]`);return el?el.textContent.trim():'—';}
+function getCheckedV(sel){return[...document.querySelectorAll(sel+' .citem.checked')].map(e=>e.textContent.trim()).join(', ');}
+
+function getObjV(){const s=document.querySelector('[data-group="obj-renta"]');return s?parseFloat(s.textContent)/100:0.08;}
+function getTravV(){return vBudgets['trav-niveau']||0;}
+function getSurfV(){return parseFloat(document.getElementById('v-surf-trav').value)||parseFloat(document.getElementById('v-surface').value)||0;}
+
+function autoCalcV() {
+  const loyer=parseFloat(document.getElementById('v-loyer').value)||0;
+  const lAn=loyer*12;
+  document.getElementById('v-loyer-an').value=lAn||'';
+  const surf=getSurfV(), pm2=getTravV(), trav=surf&&pm2?surf*pm2:0;
+  if(trav>0){document.getElementById('trav-result').style.display='block';document.getElementById('trav-total').textContent=fmt(trav)+' €';}
+  else document.getElementById('trav-result').style.display='none';
+  if(lAn>0){
+    const obj=getObjV(), maxT=lAn/obj, frais=maxT*.10, maxA=maxT-trav-frais;
+    const pA=parseFloat(document.getElementById('v-prix').value)||0;
+    const ecart=maxA-pA;
+    const rR=pA>0?(lAn/(pA+trav+pA*.085))*100:0;
+    document.getElementById('r-max-total').textContent=fmt(maxT)+' €';
+    document.getElementById('r-travaux').textContent='− '+fmt(trav)+' €';
+    document.getElementById('r-frais').textContent='− '+fmt(frais)+' €';
+    document.getElementById('r-prix-max').textContent=fmt(maxA)+' €';
+    document.getElementById('r-prix-max').className='renta-val '+(pA>0?(maxA>=pA?'good':'bad'):'accent');
+    document.getElementById('r-affiche').textContent=pA?fmt(pA)+' €':'—';
+    document.getElementById('r-ecart').textContent=pA?(ecart>=0?'+':'')+fmt(ecart)+' €':'—';
+    document.getElementById('r-ecart').className='renta-val '+(ecart>=0?'good':'bad');
+    document.getElementById('r-rend').textContent=rR?fmt(rR,2)+'%':'—';
+    document.getElementById('r-rend').className='renta-val '+(rR>=obj*100?'good':rR>=obj*75?'warn':'bad');
+  }
+  const pA=parseFloat(document.getElementById('n-affiche').value)||0;
+  const pC=parseFloat(document.getElementById('n-cible').value)||0;
+  if(pA&&pC){
+    const rem=pA-pC;
+    document.getElementById('nego-box').style.display='block';
+    document.getElementById('nego-remise').textContent=(rem>0?'−':'+')+ fmt(Math.abs(rem))+' €';
+    document.getElementById('nego-pct').textContent=(rem>0?'−':'+')+ fmt(Math.abs(rem/pA*100),1)+'%';
+  } else document.getElementById('nego-box').style.display='none';
+}
+
+// ═══════════════════════════════════════════════════════
+// VISITE — SAVE / DELETE
+// ═══════════════════════════════════════════════════════
+function collectV() {
+  const surf=parseFloat(document.getElementById('v-surface').value)||0;
+  const surfT=parseFloat(document.getElementById('v-surf-trav').value)||surf;
+  const loyer=parseFloat(document.getElementById('v-loyer').value)||0;
+  const prix=parseFloat(document.getElementById('v-prix').value)||0;
+  const prixC=parseFloat(document.getElementById('n-cible').value)||0;
+  const trav=surfT*(getTravV()||0);
+  const lAn=loyer*12, obj=getObjV();
+  const maxT=lAn>0?lAn/obj:0, frais=maxT*.10, maxA=maxT-trav-frais;
+  const rR=prix>0&&lAn>0?(lAn/(prix+trav+prix*.085))*100:0;
+  return{
+    adresse:document.getElementById('v-adresse').value,
+    prix,prixCible:prixC,surface:surf,terrain:parseFloat(document.getElementById('v-terrain').value)||0,
+    pieces:document.getElementById('v-pieces').value,dpe:currentDPE,
+    date:document.getElementById('v-date').value||new Date().toLocaleDateString('fr-FR'),
+    url:document.getElementById('v-url').value,
+    plu:getRadioV('plu'),divisible:getRadioV('divisible'),deuxLog:getRadioV('2log'),
+    emprise:getRadioV('emprise'),servitude:getRadioV('servitude'),urbaConcl:getRadioV('urba-concl'),
+    facade:getRadioV('facade'),toiture:getRadioV('toiture'),charpente:getRadioV('charpente'),planchers:getRadioV('planchers'),
+    budgetGO:vBudgets['go-budget']||0,assainiType:getRadioV('assaini-type'),assainiConf:getRadioV('assaini-conf'),
+    elec:getRadioV('elec'),plomberie:getRadioV('plomberie'),chauffage:getRadioV('chauffage'),budgetReseaux:vBudgets['reseaux-budget']||0,
+    menuiserie:getRadioV('menuiserie'),isoMurs:getRadioV('iso-murs'),
+    travauxOblig:getCheckedV('#v-view-form .card:nth-of-type(6) .cg'),
+    entrees:getRadioV('entrees'),garage:getRadioV('garage'),redistrib:getRadioV('redistrib'),strategie:getRadioV('strategie'),
+    surfaceTrav:surfT,travNiveau:getTravV(),travaux:trav,loyer,loyerAnnuel:lAn,
+    objRenta:obj*100,prixMaxTotal:maxT,prixMaxAchat:maxA,rendReel:rR,
+    positifs:document.getElementById('v-positifs').value,
+    bloquants:document.getElementById('v-bloquants').value,
+    notes:document.getElementById('v-notes').value,
+    decision:currentDecV,decisionNotes:document.getElementById('v-dec-notes').value,
+    argsNego:getCheckedV('#v-view-form .card:last-of-type .cg'),
+    autresArgs:document.getElementById('n-autres').value,
+  };
+}
+
+function saveVisite() {
+  const d=collectV();
+  if(!d.adresse&&!d.prix){showToast('⚠ Adresse ou prix requis','v');return;}
+  visites.unshift({id:Date.now(),...d});
+  localStorage.setItem('immo_visites',JSON.stringify(visites));
+  showToast('Fiche enregistrée ✓','v');
+  resetFormV();
+}
+
+function deleteVisite(id) {
+  if(!confirm('Supprimer cette fiche ?'))return;
+  visites=visites.filter(v=>v.id!==id);
+  localStorage.setItem('immo_visites',JSON.stringify(visites));
+  closeModals();renderVisites();showToast('Fiche supprimée','v');
+}
+
+function resetFormV() {
+  document.querySelectorAll('#v-view-form input:not([readonly]),#v-view-form textarea').forEach(el=>{if(el.type!=='range')el.value='';});
+  document.querySelectorAll('.dpe-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('#module-visite .ritem').forEach(r=>{const c=Array.from(r.classList).find(x=>x.startsWith('selected'));if(c)r.classList.remove(c);});
+  document.querySelectorAll('#module-visite .budget-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('#module-visite .citem').forEach(c=>c.classList.remove('checked'));
+  document.querySelectorAll('.dec-btn').forEach(b=>{b.style.transform='';b.style.boxShadow='';});
+  document.getElementById('assaini-alert').style.display='none';
+  document.getElementById('nego-box').style.display='none';
+  document.getElementById('trav-result').style.display='none';
+  vBudgets={'go-budget':0,'reseaux-budget':0,'trav-niveau':0};
+  currentDPE='';currentDecV='';
+  document.getElementById('v-date').value=new Date().toISOString().split('T')[0];
+}
+
+// ═══════════════════════════════════════════════════════
+// VISITE — RENDER LIST + DETAIL
+// ═══════════════════════════════════════════════════════
+function decBadge(d){const m={go:['badge-go','GO'],cond:['badge-cond','GO/Cond.'],nogo:['badge-nogo','NO GO'],'':['badge-none','En attente']};const[c,l]=m[d]||m[''];return`<span class="badge ${c}">${l}</span>`;}
+
+function renderVisites() {
+  document.getElementById('v-visites-list').innerHTML=visites.length?visites.map(v=>`
+    <div class="pc visite" onclick="showDetailV(${v.id})">
+      <div class="pc-hdr"><div class="pc-name">${v.adresse||'Sans adresse'}</div>${decBadge(v.decision)}</div>
+      <div class="pc-metrics g3">
+        <div class="pc-m"><div class="rl">Prix affiché</div><div class="rv-s">${v.prix?fmt(v.prix)+' €':'—'}</div></div>
+        <div class="pc-m"><div class="rl">Rend. réel</div><div class="rv-s" style="color:${(v.rendReel||0)>=(v.objRenta||8)?'var(--good)':'var(--bad)'}">${v.rendReel?fmt(v.rendReel,2)+'%':'—'}</div></div>
+        <div class="pc-m"><div class="rl">Prix max</div><div class="rv-s" style="color:var(--a3)">${v.prixMaxAchat?fmt(v.prixMaxAchat)+' €':'—'}</div></div>
+      </div>
+      <div class="pc-meta"><span>${v.surface?v.surface+' m²':''}</span><span>DPE ${v.dpe||'?'}</span><span>${v.date}</span>${v.strategie&&v.strategie!=='—'?`<span>${v.strategie}</span>`:''}</div>
+      ${v.notes?`<div style="font-size:0.72rem;color:var(--muted2);margin-top:6px;font-style:italic">"${v.notes.substring(0,60)}${v.notes.length>60?'…':''}"</div>`:''}
+    </div>`).join(''):'<div class="empty"><div class="empty-icon">🏡</div><p>Aucune fiche visite</p></div>';
+}
+
+function showDetailV(id) {
+  const v=visites.find(x=>x.id===id);if(!v)return;
+  const ec=(v.prixMaxAchat||0)-(v.prix||0);
+  document.getElementById('modal-content').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+      <div class="mo-title" style="margin:0;flex:1;margin-right:8px">${v.adresse||'Sans adresse'}</div>${decBadge(v.decision)}
+    </div>
+    <div style="font-size:0.72rem;color:var(--muted);margin-bottom:10px">${v.surface?v.surface+' m² · ':''}${v.pieces?v.pieces+' pièces · ':''}DPE ${v.dpe||'?'} · ${v.date}${v.url?` · <a href="${v.url}" target="_blank">↗ Annonce</a>`:''}</div>
+    ${v.decision==='go'?'<div class="alert alert-good">🟢 GO immédiat</div>':v.decision==='cond'?'<div class="alert alert-warn">🟡 GO sous conditions</div>':v.decision==='nogo'?'<div class="alert alert-bad">🔴 NO GO</div>':''}
+    ${v.decisionNotes?`<div style="font-size:0.78rem;color:var(--muted2);margin-bottom:10px;font-style:italic">${v.decisionNotes}</div>`:''}
+    <div class="renta-box" style="margin-bottom:12px">
+      <div class="renta-row"><span style="color:var(--muted2)">Prix affiché</span><span class="renta-val">${fmt(v.prix||0)} €</span></div>
+      <div class="renta-row"><span style="color:var(--muted2)">Travaux estimés</span><span class="renta-val">${fmt(v.travaux||0)} €</span></div>
+      <div class="renta-row"><span style="color:var(--muted2)">Loyer mensuel</span><span class="renta-val">${fmt(v.loyer||0)} €/mois</span></div>
+      <div class="renta-row"><span style="color:var(--muted2)">Rendement réel</span><span class="renta-val ${(v.rendReel||0)>=(v.objRenta||8)?'good':'bad'}">${fmt(v.rendReel||0,2)}%</span></div>
+      <div class="renta-row"><span style="font-weight:600">Prix MAX</span><span class="renta-val ${ec>=0?'good':'bad'}" style="font-size:1.1rem">${fmt(v.prixMaxAchat||0)} €</span></div>
+      <div class="renta-row"><span style="color:var(--muted2)">Écart</span><span class="renta-val ${ec>=0?'good':'bad'}">${ec>=0?'+':''}${fmt(ec)} €</span></div>
+    </div>
+    ${v.positifs?`<div class="card-title v" style="margin-bottom:5px">Points positifs</div><div style="font-size:0.8rem;color:var(--good);margin-bottom:10px;white-space:pre-line">${v.positifs}</div>`:''}
+    ${v.bloquants?`<div class="card-title v" style="margin-bottom:5px">Points bloquants</div><div style="font-size:0.8rem;color:var(--bad);margin-bottom:10px;white-space:pre-line">${v.bloquants}</div>`:''}
+    ${v.notes?`<div style="font-size:0.78rem;color:var(--muted2);margin-bottom:10px;font-style:italic">${v.notes}</div>`:''}
+    ${v.argsNego?`<div class="card-title v" style="margin-bottom:5px">Arguments négo</div><div style="font-size:0.78rem;color:var(--warn);margin-bottom:10px">${v.argsNego}</div>`:''}
+    <div class="btn-row">
+      <button class="btn btn-v" onclick="exportPDFVisite(${v.id})" style="flex:1">↓ PDF</button>
+      <button class="btn btn-d" onclick="deleteVisite(${v.id})" style="flex:1">🗑 Supprimer</button>
+    </div>`;
+  document.getElementById('detail-modal').classList.add('open');
+}
+
+// ═══════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════
+function openSettings() {
+  ['taux','assurance'].forEach(k=>{document.getElementById('s-'+k).value=settings[k];});
+  document.getElementById('s-seuil-r').value=settings.seuilR;
+  document.getElementById('s-seuil-p').value=settings.seuilP;
+  document.getElementById('s-notaire-r').value=settings.notaireR;
+  document.getElementById('s-notaire-p').value=settings.notaireP;
+  document.getElementById('settings-modal').classList.add('open');
+}
+function saveSettings() {
+  settings.taux=parseFloat(document.getElementById('s-taux').value)||3.8;
+  settings.assurance=parseFloat(document.getElementById('s-assurance').value)||0;
+  settings.seuilR=parseFloat(document.getElementById('s-seuil-r').value)||10;
+  settings.seuilP=parseFloat(document.getElementById('s-seuil-p').value)||7;
+  settings.notaireR=parseFloat(document.getElementById('s-notaire-r').value)||8;
+  settings.notaireP=parseFloat(document.getElementById('s-notaire-p').value)||4;
+  localStorage.setItem('immo_settings',JSON.stringify(settings));
+  document.getElementById('settings-modal').classList.remove('open');
+  showToast('Paramètres enregistrés ✓','t');
+}
+function clearAll() {
+  if(!confirm('Effacer TOUTES les données ? Irréversible.'))return;
+  biens=[];visites=[];
+  localStorage.removeItem('immo_biens_v2');localStorage.removeItem('immo_visites');
+  document.getElementById('settings-modal').classList.remove('open');
+  renderDashboard();showToast('Données effacées','t');
+}
+function exportJSON() {
+  const data=JSON.stringify({biens,visites,settings,exportDate:new Date().toISOString()},null,2);
+  const blob=new Blob([data],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;
+  a.download=`ImmoSuite_backup_${new Date().toLocaleDateString('fr-FR').replace(/\//g,'-')}.json`;
+  a.click();URL.revokeObjectURL(url);
+  showToast('JSON exporté ✓','t');
+}
+
+// ═══════════════════════════════════════════════════════
+// PDF EXPORTS
+// ═══════════════════════════════════════════════════════
+function exportPDFBien(id) {
+  const b=biens.find(x=>x.id===id);if(!b)return;
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210,M=14;let y=0;
+  doc.setFillColor(8,10,15);doc.rect(0,0,W,32,'F');
+  doc.setFillColor(232,255,71);doc.rect(0,0,4,32,'F');
+  doc.setTextColor(232,255,71);doc.setFontSize(15);doc.setFont('helvetica','bold');doc.text('ImmoSuite Pro — Tracker',M+5,13);
+  doc.setTextColor(180,190,200);doc.setFontSize(8);doc.setFont('helvetica','normal');doc.text('Analyse investissement immobilier',M+5,20);doc.text('Généré le '+new Date().toLocaleDateString('fr-FR'),W-M,20,{align:'right'});
+  y=40;
+  doc.setFillColor(240,243,246);doc.rect(M,y-5,W-M*2,20,'F');
+  doc.setTextColor(8,10,15);doc.setFontSize(12);doc.setFont('helvetica','bold');doc.text(b.nom,M+3,y+3);
+  doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(80,90,105);doc.text(`${b.type} · ${b.loc||''} · ${b.date}`,M+3,y+10);
+  y+=24;
+  const sec=(t)=>{doc.setFillColor(8,10,15);doc.rect(M,y,W-M*2,6.5,'F');doc.setTextColor(232,255,71);doc.setFontSize(8.5);doc.setFont('helvetica','bold');doc.text(t,M+2,y+4.5);y+=9;};
+  const row=(l,v,c)=>{doc.setFontSize(8.5);doc.setFont('helvetica','normal');doc.setTextColor(90,100,115);doc.text(l,M+2,y);doc.setFont('helvetica','bold');if(c==='good')doc.setTextColor(40,160,80);else if(c==='bad')doc.setTextColor(200,50,70);else if(c==='warn')doc.setTextColor(180,130,20);else doc.setTextColor(20,25,35);doc.text(String(v),W-M,y,{align:'right'});doc.setDrawColor(225,228,235);doc.line(M,y+1.5,W-M,y+1.5);y+=6.5;};
+  const s=seuilT(b.type);
+  sec('ACQUISITION & FINANCEMENT');
+  row('Prix de revient',fmt(b.prixRevient)+' €');row('Apport',fmt(b.apport)+' € ('+fmt(b.apportPct||0,1)+'%)');
+  row('Capital emprunté',fmt(b.capital)+' €');row('Durée / Taux',b.duree+' ans · '+b.taux+'%');
+  row('Mensualité',fmt(b.mensualiteTotal)+' €/mois');y+=3;
+  sec('RENTABILITÉ');
+  row('Rendement brut',fmt(b.rendBrut||0,2)+'%',(b.rendBrut||0)>=s?'good':'bad');
+  row('Rendement net-net',fmt(b.rendNetNet||0,2)+'%');
+  row('Impôt annuel',fmt(b.impot||0)+' €');
+  row('Cash-flow NET mensuel',fmt(b.cashflowNetMensuel||0)+' €/mois',(b.cashflowNetMensuel||0)>=0?'good':'bad');y+=3;
+  sec('TRI & REVENTE');
+  [10,15,20,25].forEach(h=>row('TRI à '+h+' ans',fmt((b.triResults&&b.triResults[h])||0,2)+'%'));
+  row('Prix revente ('+b.horizon+'a)',fmt(b.prxRevente||0)+' €');
+  row('Produit net revente',fmt(b.produitNetRevente||0)+' €',(b.produitNetRevente||0)>0?'good':'bad');y+=5;
+  doc.setFillColor(8,10,15);doc.rect(M,y,W-M*2,18,'F');doc.setFillColor(232,255,71);doc.rect(M,y,3,18,'F');
+  doc.setTextColor(232,255,71);doc.setFontSize(10);doc.setFont('helvetica','bold');
+  doc.text((b.rendBrut||0)>=s?'✓ Critère '+s+'% ATTEINT':'✗ Critère '+s+'% NON ATTEINT',M+7,y+8);
+  doc.setTextColor(160,175,195);doc.setFontSize(7.5);doc.setFont('helvetica','normal');
+  doc.text(`CF: ${(b.cashflowNetMensuel||0)>=0?'+':''}${fmt(b.cashflowNetMensuel||0)} €/mois · TRI ${b.horizon||10}a: ${fmt((b.triResults&&b.triResults[b.horizon||10])||0,2)}%`,M+7,y+14);
+  doc.save('ImmoSuite_Bien_'+b.nom.replace(/[^a-zA-Z0-9]/g,'_')+'.pdf');
+  showToast('PDF exporté ✓','t');
+}
+
+function exportPDFVisite(id) {
+  const v=visites.find(x=>x.id===id);if(!v)return;
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210,M=14;let y=0;
+  doc.setFillColor(8,10,15);doc.rect(0,0,W,32,'F');
+  doc.setFillColor(255,140,71);doc.rect(0,0,4,32,'F');
+  doc.setTextColor(255,140,71);doc.setFontSize(15);doc.setFont('helvetica','bold');doc.text('ImmoSuite Pro — Fiche Visite',M+5,13);
+  doc.setTextColor(180,190,200);doc.setFontSize(8);doc.setFont('helvetica','normal');doc.text('Maison avec travaux — Analyse investissement',M+5,20);doc.text('Généré le '+new Date().toLocaleDateString('fr-FR'),W-M,20,{align:'right'});
+  y=40;
+  doc.setFillColor(240,243,246);doc.rect(M,y-5,W-M*2,20,'F');
+  doc.setTextColor(8,10,15);doc.setFontSize(12);doc.setFont('helvetica','bold');doc.text(v.adresse||'Sans adresse',M+3,y+3);
+  doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(80,90,105);
+  doc.text(`${v.surface?v.surface+' m² · ':''}${v.pieces?v.pieces+' pièces · ':''}DPE ${v.dpe||'?'} · ${v.date}`,M+3,y+10);
+  const dc={go:[40,160,80],cond:[180,130,20],nogo:[200,50,70]};
+  const dl={go:'✓ GO IMMÉDIAT',cond:'⚠ GO SOUS CONDITIONS',nogo:'✗ NO GO'};
+  if(v.decision&&dc[v.decision]){doc.setFillColor(...dc[v.decision]);doc.roundedRect(W-M-35,y-3,33,10,2,2,'F');doc.setTextColor(255,255,255);doc.setFontSize(7);doc.setFont('helvetica','bold');doc.text(dl[v.decision],W-M-17,y+3.5,{align:'center'});}
+  y+=24;
+  const sec=(t,c=[8,10,15])=>{doc.setFillColor(...c);doc.rect(M,y,W-M*2,6,'F');doc.setDrawColor(...c);doc.rect(M,y,3,6,'F');doc.setTextColor(c[0]<50?200:30,c[1]<50?200:30,c[2]<50?200:30);doc.setFontSize(8);doc.setFont('helvetica','bold');doc.text(t,M+6,y+4.3);y+=9;};
+  const row=(l,val,c)=>{doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(90,100,115);doc.text(l,M+2,y);doc.setFont('helvetica','bold');if(c==='good')doc.setTextColor(40,160,80);else if(c==='bad')doc.setTextColor(200,50,70);else if(c==='warn')doc.setTextColor(180,130,20);else if(c==='accent')doc.setTextColor(200,90,10);else doc.setTextColor(20,25,35);doc.text(String(val),W-M,y,{align:'right'});doc.setDrawColor(225,228,235);doc.line(M,y+1.5,W-M,y+1.5);y+=6.5;};
+  sec('ACQUISITION');if(v.prix)row('Prix affiché',fmt(v.prix)+' €');if(v.surface)row('Surface',v.surface+' m²');row('DPE',v.dpe||'—');y+=2;
+  sec('ÉTAT DU BIEN',[20,28,45]);row('Toiture',v.toiture);row('Charpente',v.charpente);row('Façade',v.facade);row('Assainissement',v.assainiType+' · '+v.assainiConf);row('Électricité',v.elec);row('Chauffage',v.chauffage);y+=2;
+  sec('RENTABILITÉ',[200,90,10]);if(v.travaux)row('Travaux estimés',fmt(v.travaux)+' €','warn');if(v.loyer)row('Loyer mensuel',fmt(v.loyer)+' €/mois');row('Objectif',v.objRenta+'%');if(v.prixMaxAchat)row('PRIX MAX ACHAT',fmt(v.prixMaxAchat)+' €',(v.prixMaxAchat||0)>=(v.prix||0)?'good':'bad');if(v.rendReel)row('Rendement réel',fmt(v.rendReel,2)+'%',(v.rendReel||0)>=(v.objRenta||8)?'good':'bad');y+=2;
+  if(v.positifs||v.bloquants){sec('ANALYSE');if(v.positifs){doc.setTextColor(40,160,80);doc.setFontSize(7.5);doc.setFont('helvetica','bold');doc.text('+ Positifs:',M+2,y);y+=4;doc.setFont('helvetica','normal');const l=doc.splitTextToSize(v.positifs,W-M*2-4);doc.text(l,M+2,y);y+=l.length*4+2;}if(v.bloquants){doc.setTextColor(200,50,70);doc.setFontSize(7.5);doc.setFont('helvetica','bold');doc.text('- Bloquants:',M+2,y);y+=4;doc.setFont('helvetica','normal');const l=doc.splitTextToSize(v.bloquants,W-M*2-4);doc.text(l,M+2,y);y+=l.length*4+2;}}
+  y+=4;doc.setFillColor(8,10,15);doc.rect(M,y,W-M*2,18,'F');doc.setFillColor(255,140,71);doc.rect(M,y,3,18,'F');
+  doc.setTextColor(255,140,71);doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text(dl[v.decision]||'Décision en attente',M+7,y+8);
+  if(v.decisionNotes){doc.setTextColor(180,190,200);doc.setFontSize(7);doc.setFont('helvetica','italic');const ln=doc.splitTextToSize(v.decisionNotes,W-M*2-12);doc.text(ln,M+7,y+13);}
+  doc.save('ImmoSuite_Visite_'+(v.adresse||'fiche').replace(/[^a-zA-Z0-9]/g,'_').substring(0,25)+'.pdf');
+  showToast('PDF exporté ✓','v');
+}
+
+function exportAllPDF(){if(!biens.length){showToast('Aucun bien','t');return;}biens.forEach(b=>exportPDFBien(b.id));}
+function exportAllVisitesPDF(){if(!visites.length){showToast('Aucune fiche','v');return;}visites.forEach(v=>exportPDFVisite(v.id));}
+
+function exportAllExcel() {
+  if(!biens.length){showToast('Aucun bien','t');return;}
+  const h=['Nom','Type','Localisation','Surface','Date','Prix FAI','Prix revient','Apport%','Mensualité','Loyer','Rend.Brut%','Rend.Net%','Rend.Net-Net%','CF.Net/mois','TRI10a%','TRI20a%','Impôt/an','Produit revente','Régime','Notes'];
+  const rows=biens.map(b=>[b.nom,b.type,b.loc||'',b.surface||'',b.date,b.prix||0,+(b.prixRevient||0).toFixed(0),+(b.apportPct||0).toFixed(1),+(b.mensualiteTotal||0).toFixed(0),b.loyer||0,+(b.rendBrut||0).toFixed(2),+(b.rendNet||0).toFixed(2),+(b.rendNetNet||0).toFixed(2),+(b.cashflowNetMensuel||0).toFixed(0),+((b.triResults&&b.triResults[10])||0).toFixed(2),+((b.triResults&&b.triResults[20])||0).toFixed(2),+(b.impot||0).toFixed(0),+(b.produitNetRevente||0).toFixed(0),b.regime||'',b.notes||'']);
+  const ws=XLSX.utils.aoa_to_sheet([h,...rows]);ws['!cols']=h.map(()=>({wch:15}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Portefeuille');
+  const cf=biens.reduce((s,b)=>s+(b.cashflowNetMensuel||0),0);
+  const ws2=XLSX.utils.aoa_to_sheet([['SYNTHÈSE IMMOSUITE PRO'],['Date',new Date().toLocaleDateString('fr-FR')],['Biens',biens.length],['Cash-flow global',+cf.toFixed(0)],['Rend. moyen',+(biens.reduce((s,b)=>s+(b.rendBrut||0),0)/biens.length).toFixed(2)],['Investissement total',+biens.reduce((s,b)=>s+(b.prixRevient||0),0).toFixed(0)]]);
+  XLSX.utils.book_append_sheet(wb,ws2,'Synthèse');
+  XLSX.writeFile(wb,'ImmoSuite_Portefeuille_'+new Date().toLocaleDateString('fr-FR').replace(/\//g,'-')+'.xlsx');
+  showToast('Excel exporté ✓','t');
+}
+
+// ═══════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════
+function closeModals(){document.querySelectorAll('.mo').forEach(m=>m.classList.remove('open'));}
+function showToast(msg,mod='t'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+(mod==='t'?'t-toast':'v-toast')+' show';setTimeout(()=>t.classList.remove('show'),2500);}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+document.getElementById('f-taux').value=settings.taux;
+document.getElementById('f-assurance').value=settings.assurance;
+document.getElementById('f-notaire').value=settings.notaireR;
+try{document.getElementById('f-outros').value=0;}catch(e){}
+document.getElementById('v-date').value=new Date().toISOString().split('T')[0];
+updateRevSlider();
+renderDashboard();
+if(biens.length>0) document.getElementById('dot-biens').classList.add('show');
+</script>
+</body>
+</html>
